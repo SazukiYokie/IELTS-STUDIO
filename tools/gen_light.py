@@ -83,6 +83,112 @@ def blocks(text, depth=0):
         i = k
 
 
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Light palette. The page is flipped with a filter, so a colour written here must be the colour BEFORE the flip.
+# pre(T) is the colour that comes out as T after invert(1) hue-rotate(180deg).  Dark neutral surfaces in style.css are changed to
+# var(--lt-ROLE, original): in dark mode nothing changes (the fallback is the old colour); in light mode the role gives a crisp
+# white card / grey fill.  Inside flipped-back surfaces the roles are reset, so those keep their original look.
+# ---------------------------------------------------------------------------------------------------------------------
+HUE180 = [[-0.574, 1.43, 0.144], [0.426, 0.43, 0.144], [0.426, 1.43, -0.856]]
+
+
+def pre(hexv, alpha=None):
+    h = hexv.lstrip('#')
+    t = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    q = [max(0.0, min(1.0, sum(HUE180[i][j] * t[j] for j in range(3)))) for i in range(3)]
+    p = [round((1 - v) * 255) for v in q]
+    if alpha is None:
+        return '#%02x%02x%02x' % tuple(p)
+    return 'rgba(%d,%d,%d,%s)' % (p[0], p[1], p[2], alpha)
+
+
+ROLE_HEX = {'page': '#edf1f7', 'card': '#ffffff', 'inset': '#f8fafc', 'fill': '#f1f5f9', 'fill2': '#e2e8f0', 'track': '#cbd5e1', 'mute': '#94a3b8'}
+TEXT_HEX = {'tx4': '#475569', 'tx5': '#475569', 'tx6': '#334155'}   # dim text on the dark UI -> readable grey on white
+SCRIM_SELS = ('.app-overlay', '.cm')
+
+
+def role_of(sel, c):
+    r, g, b, a = c
+    l = (max(r, g, b) + min(r, g, b)) / 2
+    one = sel.strip()
+    if one in SCRIM_SELS:
+        return 'scrim'
+    if one == 'html, body':
+        return 'page'
+    if l < 0.15:
+        return 'fill' if a < 0.5 else ('card' if a < 0.97 else 'inset')
+    if a < 0.5 or l < 0.22:
+        return 'fill'
+    if l < 0.32:
+        return 'fill2'
+    if l < 0.42:
+        return 'track'
+    return 'mute'
+
+
+def neutral_dark(c):
+    r, g, b, a = c
+    return (max(r, g, b) - min(r, g, b)) < 0.3 and (max(r, g, b) + min(r, g, b)) / 2 < 0.5
+
+
+def leaf_rules(text, off=0):
+    """(selector, body_start, body_end) for plain rules, including inside @media / @supports (not print)"""
+    i, n = 0, len(text)
+    while i < n:
+        j = text.find('{', i)
+        if j < 0:
+            break
+        sel = re.sub(r'/\*.*?\*/', '', text[i:j], flags=re.S).strip()
+        k, d = j + 1, 1
+        while k < n and d:
+            if text[k] == '{':
+                d += 1
+            elif text[k] == '}':
+                d -= 1
+            k += 1
+        body = text[j + 1:k - 1]
+        if sel.startswith('@'):
+            if re.match(r'@(media|supports)', sel) and 'print' not in sel:
+                yield from leaf_rules(body, off + j + 1)
+        elif '{' not in body:
+            yield sel, off + j + 1, off + k - 1
+        i = k
+
+
+def tune(css):
+    edits, card_sels = [], []
+    for sel, a, b in leaf_rules(css):
+        if '::' in sel and 'placeholder' not in sel:
+            continue
+        body = css[a:b]
+        new = body
+        for m in reversed(list(re.finditer(r'(?<![\w-])(background(?:-color|-image)?)(\s*:\s*)([^;]+)', body))):
+            val = m.group(3)
+            toks = list(COLOR_RE.finditer(val))
+            cols = [parse_color(t.group(0)) for t in toks]
+            if not toks or 'var(--lt-' in val or any(c is None for c in cols) or not all(neutral_dark(c) for c in cols):
+                continue
+            nv = val
+            for t, c in reversed(list(zip(toks, cols))):
+                role = role_of(sel, c)
+                nv = nv[:t.start()] + 'var(--lt-%s, %s)' % (role, t.group(0)) + nv[t.end():]
+                if role == 'card':
+                    card_sels.extend(x.strip() for x in sel.split(',') if x.strip() and ':' not in x)
+            new = new[:m.start(3)] + nv + new[m.end(3):]
+        for m in reversed(list(re.finditer(r'(?<![\w-])color(\s*:\s*)(#94a3b8|#64748b|#475569)(\s*!important)?(?=\s*[;}]|\s*$)', new))):
+            key = {'#94a3b8': 'tx4', '#64748b': 'tx5', '#475569': 'tx6'}[m.group(2).lower()]
+            new = new[:m.start(2)] + 'var(--lt-%s, %s)' % (key, m.group(2)) + new[m.end(2):]
+        if new != body:
+            edits.append((a, b, new))
+    for a, b, new in reversed(edits):
+        css = css[:a] + new + css[b:]
+    return css, sorted(set(card_sels))
+
+
+css, CARD_SELS = tune(css)
+src = css
+
 keep = []
 seen = set()
 for sel, body in blocks(src):
@@ -128,6 +234,46 @@ items = [x for x in items if x not in ('html', 'body')]
 lst = ',\n'.join('    ' + x for x in items)
 inner = ',\n'.join('    ' + x for x in items)
 
+
+# Tailwind surfaces and dim text used in the markup
+SLATE = {'950': (2, 6, 23), '900': (15, 23, 42), '800': (30, 41, 59), '700': (51, 65, 85), '600': (71, 85, 105)}
+SLATE_ROLE = {'950': 'veil', '900': 'card', '800': 'fill', '700': 'fill2', '600': 'track'}
+tw_rules = []
+for pfx, shade, al in sorted(set(re.findall(r'(?<![\w/-])((?:hover:)?)bg-slate-(950|900|800|700|600)((?:/\d+)?)(?![\w/])', html))):
+    r_, g_, b_ = SLATE[shade]
+    fb = '#%02x%02x%02x' % (r_, g_, b_) if not al else 'rgb(%d %d %d / %s)' % (r_, g_, b_, int(al[1:]) / 100)
+    role = SLATE_ROLE[shade] if (al or shade not in ('950', '900')) else 'inset'
+    if shade == '950' and not al:
+        role = 'page'
+    cls = pfx + 'bg-slate-' + shade + al
+    tw_rules.append('html[data-theme="light"] [class~="%s"]%s { background-color: var(--lt-%s, %s); }' % (cls, ':hover' if pfx else '', role, fb))
+for shade, hexv, key in (('400', '#94a3b8', 'tx4'), ('500', '#64748b', 'tx5'), ('600', '#475569', 'tx6')):
+    if re.search(r'(?<![\w/-])text-slate-' + shade + r'(?![\w/-])', html):
+        tw_rules.append('html[data-theme="light"] [class~="text-slate-%s"] { color: var(--lt-%s, %s); }' % (shade, key, hexv))
+tw_block = '\n'.join(tw_rules)
+
+all_vars = ['--lt-%s' % k for k in list(ROLE_HEX) + ['scrim', 'veil'] + list(TEXT_HEX)]
+var_defs = '\n'.join('    %s: %s;' % ('--lt-' + k, pre(v)) for k, v in ROLE_HEX.items())
+var_defs += '\n    --lt-scrim: %s;\n    --lt-veil: %s;' % (pre('#0f172a', 0.45), pre('#edf1f7', 0.92))
+var_defs += '\n' + '\n'.join('    --lt-%s: %s;' % (k, pre(v)) for k, v in TEXT_HEX.items())
+var_defs += '\n    --lt-shadow: 0 1px 2px %s, 0 8px 22px -10px %s;' % (pre('#0f172a', 0.07), pre('#0f172a', 0.16))
+reset = '; '.join('%s: initial' % v for v in all_vars + ['--lt-shadow'])
+card_list = ',\n    '.join(['.glass-panel'] + [x for x in CARD_SELS if x != '.glass-panel'])
+TUNE = f"""
+/* palette for the light theme: white cards on a soft grey page (values are pre-flip, see gen_light.py) */
+html[data-theme="light"] {{
+{var_defs}
+}}
+html[data-theme="light"] :is(
+{lst}
+) {{ {reset}; }}
+html[data-theme="light"] .aurora-bg {{ display: none; }}
+html[data-theme="light"] :is(
+    {card_list}
+) {{ box-shadow: var(--lt-shadow, 0 0 0 transparent); }}
+{tw_block}
+"""
+
 out = f'''
 {BEGIN}
 /* flipped back: colour surfaces (buttons, gradient cards, selected chips) and originally light surfaces (white cards, the report paper) */
@@ -143,6 +289,7 @@ html[data-theme="light"] :is(
 html[data-theme="light"] :is(
 {inner}
 ) :is(img, video, canvas, picture, iframe) {{ filter: none; }}
+{TUNE}
 {END}
 '''
 open(CSS, 'w').write(css.rstrip() + '\n' + out)
