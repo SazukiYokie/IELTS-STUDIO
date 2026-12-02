@@ -50,7 +50,7 @@
         }
     </script>
 
-    <link rel="stylesheet" href="style.css?v=20261201a">
+    <link rel="stylesheet" href="style.css?v=20261202a">
 </head>
 <body class="flex flex-col antialiased relative text-slate-100 overflow-hidden">
 
@@ -272,6 +272,7 @@
                     </div>
 
                     <div id="course-content-box" class="glass-panel p-5 rounded-2xl ai-prose space-y-4"></div>
+                    <div id="course-gen" class="ac-gen" aria-live="polite"></div>
                 </div>
 
                 <!-- ================= 3. IELTS GUIDE ================= -->
@@ -851,6 +852,7 @@ To score Band 8.0+ in Writing and Speaking, combine dependent and independent cl
         function renderCourseModule(key) {
             const box = document.getElementById('course-content-box');
             if (box && academyCurriculum[key]) box.innerHTML = formatAIMarkdown(academyCurriculum[key]);
+            try { acadTab = key; acadPaint(); } catch (e) {}
         }
 
         document.querySelectorAll('.course-tab-btn').forEach(btn => {
@@ -875,6 +877,97 @@ To score Band 8.0+ in Writing and Speaking, combine dependent and independent cl
             );
             if (!reply) { box.innerHTML = aiFailHTML(); return; }
             box.innerHTML = formatAIMarkdown(reply);
+        });
+
+        // --- Academy: endless fresh practice for every tab. The lesson above stays; the AI writes a brand-new set on every tap ---
+        const ACAD = {
+            tenses: { name: 'Tenses', btn: '6 new tense examples', plainTag: '', strongTag: 'Example', plainKind: '', keyBy: 'strong', themes: true,
+                bank: ['Present Simple', 'Present Continuous', 'Present Perfect', 'Present Perfect Continuous', 'Past Simple', 'Past Continuous', 'Past Perfect', 'Past Perfect Continuous', 'Future Simple', 'Future Continuous', 'Future Perfect', 'Future Perfect Continuous'],
+                rule: 'For each item: label = the tense name; plain = an empty string; strong = one natural IELTS-style sentence (Writing Task 1, Writing Task 2 or Speaking) in that tense, 14 to 32 words, with the verb group inside **double asterisks**; note = the formula and one short reason to use it.' },
+            complex: { name: 'Complex Sentences', btn: '6 new complex sentences', plainTag: 'Band 6', strongTag: 'Band 8.5', plainKind: 'bad', keyBy: 'strong', themes: true,
+                bank: ['concession clause (although / even though / whilst / whereas)', 'non-defining relative clause (, which ...)', 'relative clause with a preposition (in which / by whom / of which)', 'conditional with inversion (Were ... / Had ... / Should ...)', 'third or mixed conditional', 'participle clause (Having + past participle / V-ing ...)', 'cleft sentence (It is ... that / What ... is)', 'noun clause as the subject (That ... / What ... / Whether ...)', 'apposition (a noun phrase that renames the noun before it)', 'the more ... the more ... (comparative correlation)', 'despite / in spite of + V-ing', 'purpose clause (so as to / in order that)', 'result clause (so ... that / such ... that)', 'absolute phrase (with + noun + participle)', 'nominalisation (turning a verb phrase into a noun phrase)', 'parallel structure with whereas / while for contrast'],
+                rule: 'For each item: label = the structure; plain = a short, simple Band 6 way to say the same idea; strong = the Band 8.5 sentence that uses that structure (one sentence, 20 to 38 words, with the key connector or structure inside **double asterisks**); note = one short sentence on why it scores higher.' },
+            passive: { name: 'Passive & Inversion', btn: '6 new passive & inversion sentences', plainTag: 'Simple', strongTag: 'Upgraded', plainKind: 'plain', keyBy: 'strong', themes: true,
+                bank: ['present passive in a process description', 'past passive for a historical event', 'impersonal passive (It is believed / argued / claimed that ...)', 'reporting passive (X is said / thought / expected to ...)', 'passive with a modal (can be / should be / must be + past participle)', 'perfect passive (has / have been + past participle)', 'future passive (will be + past participle)', 'causative (have / get something done)', 'inversion: Not only ... but also', 'inversion: Hardly / Scarcely ... when', 'inversion: No sooner ... than', 'inversion: Rarely / Seldom / Never + auxiliary verb', 'inversion: Only by / Only when / Only after ...', 'inversion: Little did ... / Under no circumstances / On no account', 'conditional inversion (Should ... / Were ... / Had ...)', 'inversion with so / such (So great was ... / Such was ...)'],
+                rule: 'For each item: label = the pattern; plain = a short, simple version of the idea (active voice or no inversion); strong = the upgraded sentence that uses the pattern (one sentence, 16 to 34 words, with the key words inside **double asterisks**); note = where to use it (Task 1, Task 2 or Speaking) in one short sentence.' },
+            vocab: { name: 'Band 8.5 Vocabulary', btn: '6 new Band 8.5 words', plainTag: 'Instead of', strongTag: 'In a sentence', plainKind: 'plain', keyBy: 'label', themes: false,
+                bank: ['education and learning', 'the environment and climate', 'technology and the internet', 'health and fitness', 'work and careers', 'cities and housing', 'crime and punishment', 'media and advertising', 'money and the economy', 'travel and tourism', 'family and society', 'science and research', 'culture and tradition', 'food and farming', 'transport and traffic', 'government and law', 'art and creativity', 'sport and competition'],
+                rule: 'For each item the focus is the theme: label = a Band 7.5 to 8.5 academic word or collocation that fits the theme (not a very common one); plain = the basic word it replaces; strong = one natural sentence using it, with the word inside **double asterisks**; note = its meaning in about 10 words, then one common collocation.' },
+            linking: { name: 'Linking & Cohesion', btn: '6 new linking examples', plainTag: 'Overused', strongTag: 'Better', plainKind: 'bad', keyBy: 'label', themes: true,
+                bank: ['adding a point', 'adding emphasis', 'contrast between two ideas', 'concession (admitting a point, then arguing against it)', 'giving a cause', 'giving a result or consequence', 'giving an example', 'rephrasing or clarifying', 'comparing two things', 'ordering steps in a process', 'stating a condition', 'concluding an essay', 'summarising a trend in Task 1', 'referring back to an earlier idea'],
+                rule: 'For each item: label = one linking device or discourse marker that does that job (a different, less common one each time); plain = a weak or overused way to join the idea (such as "and", "but" or "so"); strong = one IELTS-style sentence using the device with correct punctuation, with the device inside **double asterisks**; note = one tip about its position or punctuation.' },
+            idioms: { name: 'Idioms & Phrasal Verbs', btn: '6 new idioms & phrasal verbs', plainTag: 'Means', strongTag: 'In speaking', plainKind: 'plain', keyBy: 'label', themes: false,
+                bank: ['work and career', 'studying and exams', 'money', 'friendship', 'family', 'travel and holidays', 'technology', 'health and stress', 'food and eating', 'the weather', 'time and being busy', 'city life', 'hobbies and free time', 'decisions and risk', 'success and failure', 'communication and opinions'],
+                rule: 'For each item the focus is the topic: label = an idiom or phrasal verb that suits the topic (mix idioms and phrasal verbs; natural and used today, never old-fashioned); plain = its meaning in simple words; strong = what a student could really say in IELTS Speaking Part 2 or 3 (one or two sentences), with the phrase inside **double asterisks**; note = a short tip about when it fits or when to avoid it.' }
+        };
+        let acadTab = 'tenses', acadBusy = false, acadFor = '', acadSets = {};
+        const acadStoreKey = () => 'IELTS_ACAD_' + (auth.currentUser?.uid || 'x');
+        function acadLoad() { try { const o = JSON.parse(localStorage.getItem(acadStoreKey()) || '{}'); acadSets = o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { acadSets = {}; } }
+        function acadSave() { try { localStorage.setItem(acadStoreKey(), JSON.stringify(acadSets)); } catch (e) {} }
+        const acadBold = (t) => escapeHTML(t).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+        function acadSetHTML(sp, set, i) {
+            const d = new Date(set.at || Date.now());
+            const when = d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+            return `<div class="ac-set"><div class="ac-set-h">${i === 0 ? 'Newest set' : 'Earlier set'} · ${escapeHTML(when)}</div>${(set.items || []).map(it => `<div class="ac-item"><div class="ac-label">${escapeHTML(it.label)}</div>${it.plain ? `<div class="ac-row ac-${sp.plainKind === 'bad' ? 'bad' : 'plain'}"><em>${escapeHTML(sp.plainTag)}</em><span>${acadBold(it.plain)}</span></div>` : ''}<div class="ac-row ac-good"><em>${escapeHTML(sp.strongTag)}</em><span>${acadBold(it.strong)}</span></div>${it.note ? `<div class="ac-note">${acadBold(it.note)}</div>` : ''}</div>`).join('')}</div>`;
+        }
+        function acadPaint() {
+            const box = document.getElementById('course-gen'); if (!box) return;
+            const uid = auth.currentUser?.uid || '';
+            if (acadFor !== uid) { acadFor = uid; acadLoad(); }
+            const sp = ACAD[acadTab] || ACAD.tenses, sets = Array.isArray(acadSets[acadTab]) ? acadSets[acadTab] : [];
+            box.innerHTML = `<div class="ac-head"><div><b>✨ New from AI: ${escapeHTML(sp.name)}</b><small>Every tap writes a brand-new set. You never get the same one twice.</small></div><button type="button" id="btn-acad-gen" class="ac-btn"${acadBusy ? ' disabled' : ''}>${acadBusy ? 'Writing…' : 'Write ' + escapeHTML(sp.btn)}</button></div>`
+                + (sets.length ? `<div class="ac-sets">${sets.map((x, i) => acadSetHTML(sp, x, i)).join('')}</div><button type="button" id="btn-acad-clear" class="ac-clear">Clear my sets for this tab</button>` : `<p class="ac-empty">Tap the button above and the AI writes ${escapeHTML(sp.btn)} just for you.</p>`);
+        }
+        function acadPrompt(sp, focus, themes, avoid, code) {
+            const lines = focus.map((f, i) => `${i + 1}. ${f}${themes[i] ? ' (set it in the theme: ' + themes[i] + ')' : ''}`).join('\n');
+            return `Write one IELTS Academy practice set: "${sp.name}". Make exactly 6 items, one for each focus below, in this order:\n${lines}\n${sp.rule}\nEvery item must be completely original, accurate, natural English, and different from the others. No placeholders.\n${avoid.length ? 'The student has already seen these, so do not repeat them or anything close to them: ' + avoid.map(t => '"' + t + '"').join('; ') + '.\n' : ''}Variation code ${code}: it only exists to make this set unlike every other one you have written.\nReturn ONLY valid JSON: {"items":[{"label":"...","plain":"...","strong":"...","note":"..."}]}`;
+        }
+        async function acadGenerate() {
+            if (acadBusy || aiBusyGuard()) return;
+            const tab = acadTab, sp = ACAD[tab], uid = auth.currentUser?.uid || '';
+            if (!sp || !uid) return;
+            const kind = 'acad_' + tab, recentKind = kind + '_r';
+            acadBusy = true; acadPaint();
+            let best = [], failed = false, badShape = false;
+            try {
+                for (let attempt = 0; attempt < 2 && best.length < 5; attempt++) {
+                    const avoid = seenGet(recentKind).slice(-16).map(t => String(t).replace(/"/g, "'").slice(0, 70));
+                    const code = Math.random().toString(36).slice(2, 8).toUpperCase();
+                    const raw = await askIELTSAI(acadPrompt(sp, pickN(sp.bank, 6), sp.themes ? pickN(FRESH_THEMES, 6) : [], avoid, code),
+                        'You are an expert IELTS English teacher who writes fresh, accurate, natural example material for students.', true,
+                        { maxTokens: 2000, budgetMs: 70000, requestMs: 35000, temperature: attempt ? 0.8 : 1.0, noFallback: attempt < 1 });
+                    if (!raw) { failed = true; break; }
+                    const p = parseJSONSafely(raw), list = Array.isArray(p && p.items) ? p.items : [];
+                    if (!list.length) badShape = true;
+                    const seen = seenGet(kind), have = new Set(seen), fresh = [];
+                    for (const it of list) {
+                        if (!it || typeof it.label !== 'string' || typeof it.strong !== 'string') continue;
+                        const one = { label: it.label.trim().slice(0, 90), plain: typeof it.plain === 'string' ? it.plain.trim().slice(0, 300) : '', strong: it.strong.trim().slice(0, 450), note: typeof it.note === 'string' ? it.note.trim().slice(0, 300) : '' };
+                        if (one.label.length < 2 || one.strong.length < 12) continue;
+                        const key = stemOf(sp.keyBy === 'label' ? one.label : one.strong);
+                        if (key.length < 3 || have.has(key)) continue;
+                        have.add(key); one._k = key; fresh.push(one);
+                    }
+                    if (fresh.length > best.length) best = fresh.slice(0, 6);
+                }
+            } catch (e) { failed = true; }
+            acadBusy = false;
+            if ((auth.currentUser?.uid || '') !== uid) { acadPaint(); return; }   // signed out or switched account while the AI was writing
+            if (best.length >= 3) {
+                seenAdd(kind, best.map(x => x._k), 400);
+                seenAdd(recentKind, best.map(x => sp.keyBy === 'label' ? x.label : x.label + ': ' + x.strong.replace(/\*\*/g, '').slice(0, 45)), 30);
+                const items = best.map(({ _k, ...x }) => x);
+                acadSets[tab] = [{ at: Date.now(), items }, ...(Array.isArray(acadSets[tab]) ? acadSets[tab] : [])].slice(0, 4);
+                acadSave();
+                showToast('✨ ' + items.length + ' brand-new ' + sp.name.toLowerCase() + ' examples are ready.', 'success');
+            } else if (failed) showToast('⚠ ' + aiProblemText() + ' Nothing was changed. Please try again.', 'error');
+            else if (badShape) showToast('The AI answer was not in the right shape. Tap again.', 'error');
+            else showToast('The AI sent examples you already have. Tap again for a new set.', 'error');
+            acadPaint();
+        }
+        document.getElementById('course-gen')?.addEventListener('click', (e) => {
+            if (e.target.closest('#btn-acad-gen')) acadGenerate();
+            else if (e.target.closest('#btn-acad-clear')) { acadSets[acadTab] = []; acadSave(); acadPaint(); }
         });
 
         // --- 3. INDEXED-DB & FULL PDF SCANNER ---
@@ -1263,6 +1356,7 @@ To score Band 8.0+ in Writing and Speaking, combine dependent and independent cl
             sessionUnsubs.forEach(fn => { try { fn(); } catch (e) {} });
             try { tmCancel(); } catch (e) {}
             try { sbCancel(); } catch (e) {}
+            try { acadSets = {}; acadFor = ''; acadBusy = false; acadPaint(); } catch (e) {}
             try { clearTimeout(sdTimer); studyDays = {}; sdFor = ''; sdReady = ''; sdCloud = false; sdStored = null; sdPaint(); } catch (e) {}
             try { vocabBank = {}; vocabMeta = {}; vocabLoadedFor = ''; srs = null; vocabWords = []; srsBadge(); const sc = document.getElementById('srs-card'); if (sc) sc.innerHTML = ''; } catch (e) {}
             sessionUnsubs = [];
