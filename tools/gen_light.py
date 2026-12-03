@@ -104,7 +104,11 @@ def pre(hexv, alpha=None):
 
 
 ROLE_HEX = {'page': '#edf1f7', 'card': '#ffffff', 'inset': '#f8fafc', 'fill': '#f1f5f9', 'fill2': '#e2e8f0', 'track': '#cbd5e1', 'mute': '#94a3b8'}
-TEXT_HEX = {'tx4': '#475569', 'tx5': '#475569', 'tx6': '#334155'}   # dim text on the dark UI -> readable grey on white
+# Text: a flipped light-on-dark page looks about one weight heavier and much harder than a real light page, so the text colours are
+# softened one step (near-black -> slate-800) and every weight from 600 up is lowered one step.
+TEXT_HEX = {'tx0': '#1e293b', 'tx2': '#334155', 'tx3': '#475569', 'tx4': '#5b6b82', 'tx5': '#64748b', 'tx6': '#64748b'}
+TEXT_FROM = {'#fff': 'tx0', '#ffffff': 'tx0', '#f8fafc': 'tx0', '#f1f5f9': 'tx0', '#e2e8f0': 'tx2', '#cbd5e1': 'tx3', '#94a3b8': 'tx4', '#64748b': 'tx5', '#475569': 'tx6'}
+WEIGHT_LIGHT = {'600': '500', '700': '600', '800': '700', '900': '800'}
 SCRIM_SELS = ('.app-overlay', '.cm')
 
 
@@ -176,9 +180,13 @@ def tune(css):
                 if role == 'card':
                     card_sels.extend(x.strip() for x in sel.split(',') if x.strip() and ':' not in x)
             new = new[:m.start(3)] + nv + new[m.end(3):]
-        for m in reversed(list(re.finditer(r'(?<![\w-])color(\s*:\s*)(#94a3b8|#64748b|#475569)(\s*!important)?(?=\s*[;}]|\s*$)', new))):
-            key = {'#94a3b8': 'tx4', '#64748b': 'tx5', '#475569': 'tx6'}[m.group(2).lower()]
-            new = new[:m.start(2)] + 'var(--lt-%s, %s)' % (key, m.group(2)) + new[m.end(2):]
+        for m in reversed(list(re.finditer(r'(?<![\w-])color(\s*:\s*)(#[0-9a-fA-F]{3,6})(\s*!important)?(?=\s*[;}]|\s*$)', new))):
+            key = TEXT_FROM.get(m.group(2).lower())
+            if key:
+                new = new[:m.start(2)] + 'var(--lt-%s, %s)' % (key, m.group(2)) + new[m.end(2):]
+        for m in reversed(list(re.finditer(r'(?<![\w-])font-weight(\s*:\s*)(600|700|800|900|bold)(\s*!important)?(?=\s*[;}]|\s*$)', new))):
+            w = '700' if m.group(2) == 'bold' else m.group(2)
+            new = new[:m.start(2)] + 'var(--lt-fw%s, %s)' % (w, m.group(2)) + new[m.end(2):]
         if new != body:
             edits.append((a, b, new))
     for a, b, new in reversed(edits):
@@ -247,15 +255,22 @@ for pfx, shade, al in sorted(set(re.findall(r'(?<![\w/-])((?:hover:)?)bg-slate-(
         role = 'page'
     cls = pfx + 'bg-slate-' + shade + al
     tw_rules.append('html[data-theme="light"] [class~="%s"]%s { background-color: var(--lt-%s, %s); }' % (cls, ':hover' if pfx else '', role, fb))
-for shade, hexv, key in (('400', '#94a3b8', 'tx4'), ('500', '#64748b', 'tx5'), ('600', '#475569', 'tx6')):
+for shade, hexv, key in (('100', '#f1f5f9', 'tx0'), ('200', '#e2e8f0', 'tx2'), ('300', '#cbd5e1', 'tx3'), ('400', '#94a3b8', 'tx4'), ('500', '#64748b', 'tx5'), ('600', '#475569', 'tx6')):
     if re.search(r'(?<![\w/-])text-slate-' + shade + r'(?![\w/-])', html):
         tw_rules.append('html[data-theme="light"] [class~="text-slate-%s"] { color: var(--lt-%s, %s); }' % (shade, key, hexv))
+if re.search(r'(?<![\w/-])text-white(?![\w/-])', html):
+    tw_rules.append('html[data-theme="light"] [class~="text-white"] { color: var(--lt-tx0, #fff); }')
+for cls, w in (('font-semibold', '600'), ('font-bold', '700'), ('font-extrabold', '800'), ('font-black', '900')):
+    if re.search(r'(?<![\w/-])' + cls + r'(?![\w/-])', html):
+        tw_rules.append('html[data-theme="light"] [class~="%s"] { font-weight: var(--lt-fw%s, %s); }' % (cls, w, w))
+tw_rules.append('html[data-theme="light"] :is(b, strong, th) { font-weight: var(--lt-fw700, bolder); }')
 tw_block = '\n'.join(tw_rules)
 
-all_vars = ['--lt-%s' % k for k in list(ROLE_HEX) + ['scrim', 'veil'] + list(TEXT_HEX)]
+all_vars = ['--lt-%s' % k for k in list(ROLE_HEX) + ['scrim', 'veil'] + list(TEXT_HEX)] + ['--lt-fw' + w for w in WEIGHT_LIGHT]
 var_defs = '\n'.join('    %s: %s;' % ('--lt-' + k, pre(v)) for k, v in ROLE_HEX.items())
 var_defs += '\n    --lt-scrim: %s;\n    --lt-veil: %s;' % (pre('#0f172a', 0.45), pre('#edf1f7', 0.92))
 var_defs += '\n' + '\n'.join('    --lt-%s: %s;' % (k, pre(v)) for k, v in TEXT_HEX.items())
+var_defs += '\n' + '\n'.join('    --lt-fw%s: %s;' % (a, b) for a, b in WEIGHT_LIGHT.items())
 var_defs += '\n    --lt-shadow: 0 1px 2px %s, 0 8px 22px -10px %s;' % (pre('#0f172a', 0.07), pre('#0f172a', 0.16))
 reset = '; '.join('%s: initial' % v for v in all_vars + ['--lt-shadow'])
 card_list = ',\n    '.join(['.glass-panel'] + [x for x in CARD_SELS if x != '.glass-panel'])
