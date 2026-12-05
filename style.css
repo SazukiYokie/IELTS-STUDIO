@@ -812,6 +812,25 @@ html[data-theme="light"] .theme-btn { color: #d97706; }
 .th-seg button { flex: 1; border: 0; background: transparent; color: var(--lt-tx4, #94a3b8); font-weight: var(--lt-fw700, 700); font-size: 0.82rem; padding: 0.5rem 0.6rem; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; }
 .th-seg button.on { background: #7c3aed; color: var(--lt-tx0, #fff); }
 
+/* ---- Speaking Part 2: prepare + talk timer ---- */
+.p2-card { background: var(--lt-card, rgba(15,23,42,0.76)); border: 1px solid rgba(251,191,36,0.4); border-radius: 1rem; padding: 0.9rem; margin: 0.2rem 0 0.8rem; text-align: center; }
+.p2-card[data-phase="talk"] { border-color: rgba(244,63,94,0.55); }
+.p2-card[data-phase="done"] { border-color: rgba(16,185,129,0.5); }
+.p2-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem; color: var(--lt-tx2, #e2e8f0); }
+.p2-phase { font-size: 0.7rem; font-weight: var(--lt-fw800, 800); text-transform: uppercase; letter-spacing: 0.06em; padding: 0.15rem 0.55rem; border-radius: 999px; background: rgba(251,191,36,0.18); color: var(--lt-ac-amber, #fcd34d); }
+.p2-card[data-phase="talk"] .p2-phase { background: rgba(244,63,94,0.18); color: var(--lt-ac-rose, #fda4af); }
+.p2-card[data-phase="done"] .p2-phase { background: rgba(16,185,129,0.18); color: var(--lt-ac-emerald, #6ee7b7); }
+.p2-clock { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: var(--lt-fw900, 900); font-size: 3rem; line-height: 1.15; margin: 0.3rem 0; color: var(--lt-tx0, #fff); font-variant-numeric: tabular-nums; }
+.p2-bar { position: relative; height: 0.5rem; border-radius: 999px; background: rgba(148,163,184,0.22); overflow: hidden; margin: 0 0.2rem 0.6rem; }
+.p2-bar i { display: block; height: 100%; width: 0; border-radius: 999px; background: #f59e0b; transition: width 0.25s linear; }
+.p2-card[data-phase="talk"] .p2-bar i { background: #f43f5e; }
+.p2-card[data-phase="done"] .p2-bar i { background: #10b981; }
+.p2-bar s { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: rgba(148,163,184,0.7); }
+.p2-card:not([data-phase="talk"]):not([data-phase="done"]) .p2-bar s { display: none; }
+.p2-msg { margin: 0 0 0.6rem; font-size: 0.82rem; line-height: 1.4; color: var(--lt-tx3, #cbd5e1); min-height: 2.3em; }
+.p2-notes { min-height: 4.2rem; margin-bottom: 0.6rem; text-align: left; }
+.p2-card[data-phase="done"] .p2-notes { display: none; }
+
 /* ---- Weak spots card ---- */
 .ws-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.42rem 0; font-size: 0.8rem; }
 .ws-name { flex: 0 0 9.2rem; min-width: 0; color: var(--lt-tx2, #e2e8f0); font-weight: var(--lt-fw700, 700); line-height: 1.25; }
@@ -1044,6 +1063,9 @@ html[data-theme="light"] :is(
     .srs-mode button.on,
     .sd-dot.on,
     .th-seg button.on,
+    .p2-bar i,
+    .p2-card[data-phase="talk"] .p2-bar i,
+    .p2-card[data-phase="done"] .p2-bar i,
     .ws-bar i,
     .ws-bar i.mid,
     .ws-bar i.low,

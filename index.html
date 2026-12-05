@@ -50,7 +50,7 @@
         }
     </script>
 
-    <link rel="stylesheet" href="style.css?v=20261205c">
+    <link rel="stylesheet" href="style.css?v=20261205d">
 </head>
 <body class="flex flex-col antialiased relative text-slate-100 overflow-hidden">
 
@@ -568,8 +568,17 @@
                     <button type="button" id="btn-live-start" class="sx-btn sx-btn-live"><i class="fa-solid fa-headset"></i>Live interview: the examiner talks to you</button>
                     <div class="sx-row">
                         <button type="button" id="btn-speak-aloud" class="sx-btn sx-btn-ghost"><i class="fa-solid fa-volume-high"></i>Hear examiner</button>
-                        <button type="button" id="btn-speak-prep" class="hide sx-btn sx-btn-ghost"><i class="fa-solid fa-stopwatch"></i>1-min prep</button>
+                        <button type="button" id="btn-speak-prep" class="hide sx-btn sx-btn-ghost"><i class="fa-solid fa-stopwatch"></i>Part 2 timer</button>
                         <span id="speaking-timer" class="sx-timer">00:00</span>
+                    </div>
+
+                    <div id="p2-panel" class="hide p2-card" data-phase="idle" aria-live="polite">
+                        <div class="p2-top"><b>Part 2 · Long turn</b><span id="p2-phase" class="p2-phase">Ready</span></div>
+                        <div id="p2-clock" class="p2-clock">01:00</div>
+                        <div class="p2-bar"><i id="p2-fill"></i><s></s></div>
+                        <p id="p2-msg" class="p2-msg"></p>
+                        <textarea id="p2-notes" class="sx-area p2-notes" rows="3" placeholder="Quick notes: keywords only (not saved)"></textarea>
+                        <div class="sx-row"><button type="button" id="p2-go" class="sx-btn sx-btn-main"></button><button type="button" id="p2-cancel" class="sx-btn sx-btn-ghost">Close</button></div>
                     </div>
 
                     <div class="sx-voice">
@@ -1362,6 +1371,7 @@ To score Band 8.0+ in Writing and Speaking, combine dependent and independent cl
             try { tmCancel(); } catch (e) {}
             try { sbCancel(); } catch (e) {}
             try { acadSets = {}; acadFor = ''; acadBusy = false; acadPaint(); } catch (e) {}
+            try { p2Reset(); } catch (e) {}
             try { clearTimeout(sdTimer); studyDays = {}; sdFor = ''; sdReady = ''; sdCloud = false; sdStored = null; sdPaint(); } catch (e) {}
             try { vocabBank = {}; vocabMeta = {}; vocabLoadedFor = ''; srs = null; vocabWords = []; srsBadge(); const sc = document.getElementById('srs-card'); if (sc) sc.innerHTML = ''; } catch (e) {}
             sessionUnsubs = [];
@@ -4089,7 +4099,7 @@ After the answer add "Why this is Band 8" with 4 short bullet points (structure,
             if (!t?.parts) return formatAIMarkdown(t?.cardMarkdown || t?.title || "");
             const ol = (arr) => `<ol>${arr.map(q => `<li>${escapeHTML(q)}</li>`).join('')}</ol>`;
             if (part === 1) return `<span class="sx-tag">Part 1 · Interview · 4-5 min</span><p><b>Let's talk about ${escapeHTML(t.parts.p1.topic)}.</b></p>${ol(t.parts.p1.qs)}<p class="sx-hint">Answer each question in two or three sentences.</p>`;
-            if (part === 2) return `<span class="sx-tag">Part 2 · Long turn · 1 min prep + 1-2 min talk</span><div class="sx-cue"><b class="sx-cue-t">${escapeHTML(t.parts.p2.prompt)}</b><p style="margin-bottom:.2rem">You should say:</p><ul>${t.parts.p2.points.map(x => `<li>${escapeHTML(x)}</li>`).join('')}</ul><p>${escapeHTML(t.parts.p2.end)}</p></div><p class="sx-hint">Press 1-min prep to practise, then speak for up to two minutes.</p>`;
+            if (part === 2) return `<span class="sx-tag">Part 2 · Long turn · 1 min prep + 1-2 min talk</span><div class="sx-cue"><b class="sx-cue-t">${escapeHTML(t.parts.p2.prompt)}</b><p style="margin-bottom:.2rem">You should say:</p><ul>${t.parts.p2.points.map(x => `<li>${escapeHTML(x)}</li>`).join('')}</ul><p>${escapeHTML(t.parts.p2.end)}</p></div><p class="sx-hint">Press <b>Part 2 timer</b>: 1 minute to prepare, then speak for 1 to 2 minutes. Recording starts by itself.</p>`;
             return `<span class="sx-tag">Part 3 · Discussion · 4-5 min</span><p><b>Let's talk about this topic in a more general way.</b></p>${ol(t.parts.p3)}<p class="sx-hint">Give your opinion, a reason and an example.</p>`;
         }
         function speakingFullText(t) { return [1, 2, 3].map(p => speakingPartText(t, p)).join('\n\n'); }
@@ -4110,6 +4120,7 @@ After the answer add "Why this is Band 8" with 4 short bullet points (structure,
             });
             document.getElementById('speaking-cue-card').innerHTML = speakingPartHTML(t, part);
             document.getElementById('btn-speak-prep')?.classList.toggle('hide', !(t?.parts && part === 2));
+            if (part !== 2) p2Reset();
             if (loadAnswer) {
                 const ta = document.getElementById('speaking-user-transcript');
                 if (ta) ta.value = t?.parts ? (t.answers?.[part] || "") : (t?.userTranscript || "");
@@ -4125,7 +4136,7 @@ After the answer add "Why this is Band 8" with 4 short bullet points (structure,
             activeSpeakingTest = testObj;
             if (testObj.parts && !testObj.answers) testObj.answers = {};
             document.getElementById('speaking-part-tabs')?.classList.toggle('hide', !testObj.parts);
-            stopCountdown('speaking-timer');
+            stopCountdown('speaking-timer'); p2Reset();
             const tm = document.getElementById('speaking-timer'); if (tm) tm.textContent = '00:00';
             setSpeakingPart(testObj.parts ? 1 : 1, true);
             document.getElementById('speaking-work')?.classList.remove('hide');
@@ -4181,13 +4192,87 @@ Return JSON only: {"p1":{"topic":"...","qs":["","","",""]},"p2":{"prompt":"Descr
             const body = speakPart === 1 ? t.parts.p1.qs : speakPart === 3 ? t.parts.p3 : [t.parts.p2.prompt + " You should say: " + t.parts.p2.points.join(", ") + ", " + t.parts.p2.end];
             playListening([intro, ...body].map(x => "Examiner: " + String(x).replace(/\s+/g, ' ')).join("\n"), 0.92);
         });
-        document.getElementById('btn-speak-prep')?.addEventListener('click', () => {
-            startCountdown('speaking-timer', 60, () => {
-                showToast("⏱ Preparation over. Start speaking now (1-2 minutes).", "info");
-                startCountdown('speaking-timer', 120, () => showToast("⏱ Time! Finish your sentence and stop.", "info"));
-            });
-            showToast("1 minute to prepare. Make brief notes, then speak.", "info");
-        });
+        // ===== Part 2 long turn: 1 minute to prepare, then 1 to 2 minutes of talking that is recorded by itself =====
+        const P2_PREP = 60, P2_TALK = 120, P2_MIN = 60;
+        const P2 = { phase: 'idle', endAt: 0, talkAt: 0, tick: null, rec: false, dinged: false, spoke: 0 };
+        const p2El = (id) => document.getElementById(id);
+        const p2Fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+        function p2Beep(kind) {
+            try {
+                const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+                const c = (p2Beep.ctx = p2Beep.ctx || new AC()); if (c.state === 'suspended') c.resume();
+                if (kind === 'prime') return;
+                const o = c.createOscillator(), g = c.createGain(), len = kind === 'end' ? 0.7 : 0.22;
+                o.type = 'sine'; o.frequency.value = kind === 'go' ? 988 : kind === 'end' ? 440 : 784;
+                g.gain.setValueAtTime(0.0001, c.currentTime); g.gain.exponentialRampToValueAtTime(0.25, c.currentTime + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + len);
+                o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + len + 0.05);
+            } catch (e) {}
+            try { if (navigator.vibrate && kind !== 'prime') navigator.vibrate(kind === 'end' ? [200, 80, 200] : 120); } catch (e) {}
+        }
+        function p2Paint(clock, frac, phaseLabel, msg, btn) {
+            const set = (id, t) => { const e = p2El(id); if (e && e.textContent !== t) e.textContent = t; };
+            set('p2-clock', clock); set('p2-phase', phaseLabel); set('p2-msg', msg); set('p2-go', btn);
+            const f = p2El('p2-fill'); if (f) f.style.width = Math.round(Math.max(0, Math.min(1, frac)) * 100) + '%';
+            const t = p2El('speaking-timer'); if (t) t.textContent = clock;
+            const panel = p2El('p2-panel'); if (panel) panel.dataset.phase = P2.phase;
+        }
+        function p2Tick() {
+            const now = Date.now();
+            if (P2.phase === 'prep') {
+                const left = Math.max(0, Math.ceil((P2.endAt - now) / 1000));
+                p2Paint(p2Fmt(left), 1 - left / P2_PREP, 'Preparing', 'Jot down keywords, not full sentences. When the time is up, recording starts by itself and you speak.', "I'm ready: start speaking");
+                if (left <= 0) p2Talk();
+            } else if (P2.phase === 'talk') {
+                const el = Math.floor((now - P2.talkAt) / 1000), left = Math.max(0, P2_TALK - el);
+                if (!P2.rec && isRecordingNow()) P2.rec = true;
+                if (el >= P2_MIN && !P2.dinged) { P2.dinged = true; p2Beep('mark'); }
+                const msg = !P2.rec && el >= 3 ? 'Tap Record Voice to record yourself. The timer keeps running.' : el < P2_MIN ? 'Speak now. Aim for at least 1 minute: explain, give an example, say how you felt.' : 'You have spoken for 1 minute. Stop when you finish, or keep going until 2:00.';
+                p2Paint(p2Fmt(left), el / P2_TALK, 'Speaking', msg, "I've finished");
+                if (P2.rec && !isRecordingNow()) p2Finish('stopped');
+                else if (left <= 0) p2Finish('time');
+            }
+            if (P2.phase !== 'idle' && P2.phase !== 'done' && p2El('view-speaking')?.classList.contains('hide')) p2Reset();
+        }
+        function p2Start() {
+            if (!activeSpeakingTest?.parts) return showToast("Press New test first!", "error");
+            if (isRecordingNow() || transcribing) return showToast("Finish the current recording first.", "info");
+            p2Reset();
+            P2.phase = 'prep'; P2.endAt = Date.now() + P2_PREP * 1000; P2.rec = false; P2.dinged = false;
+            p2Beep('prime');
+            try { navigator.mediaDevices?.getUserMedia({ audio: true }).then(s => s.getTracks().forEach(t => t.stop())).catch(() => {}); } catch (e) {}   // ask for the microphone now so recording can start by itself
+            p2El('p2-panel')?.classList.remove('hide'); const n = p2El('p2-notes'); if (n) { n.value = ''; n.classList.remove('hide'); }
+            P2.tick = setInterval(p2Tick, 250); p2Tick();
+            p2El('p2-panel')?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+        }
+        function p2Talk() {
+            if (P2.phase !== 'prep') return;
+            P2.phase = 'talk'; P2.talkAt = Date.now(); P2.rec = false; P2.dinged = false;
+            p2Beep('go');
+            if (!isRecordingNow()) p2El('btn-record')?.click();
+            p2Tick();
+        }
+        function p2Finish(reason) {
+            if (P2.phase !== 'talk') return;
+            clearInterval(P2.tick); P2.tick = null;
+            const spoke = Math.min(P2_TALK, Math.round((Date.now() - P2.talkAt) / 1000));
+            P2.phase = 'done'; P2.spoke = spoke;
+            if (mediaRec && mediaRec.state === 'recording') stopRecording();
+            p2Beep(reason === 'time' ? 'end' : 'mark');
+            const msg = !P2.rec ? `Time. You were talking for ${p2Fmt(spoke)}.`
+                : spoke < P2_MIN - 5 ? `You spoke for ${p2Fmt(spoke)}. Part 2 should last 1 to 2 minutes, so add more next time: why, an example, how you felt.`
+                : `You spoke for ${p2Fmt(spoke)}. That is a good length for Part 2. Your words appear below in a few seconds.`;
+            p2Paint(p2Fmt(Math.max(0, P2_TALK - spoke)), spoke / P2_TALK, reason === 'time' ? "Time's up" : 'Done', msg, 'Try again');
+            const panel = p2El('p2-panel'); if (panel) panel.dataset.phase = 'done';
+        }
+        function p2Reset() {
+            clearInterval(P2.tick); P2.tick = null;
+            if (P2.phase === 'talk' && mediaRec && mediaRec.state === 'recording') stopRecording();
+            P2.phase = 'idle';
+            p2El('p2-panel')?.classList.add('hide');
+        }
+        document.getElementById('btn-speak-prep')?.addEventListener('click', () => { if (P2.phase === 'idle' || P2.phase === 'done') p2Start(); else p2El('p2-panel')?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }); });
+        document.getElementById('p2-go')?.addEventListener('click', () => { if (P2.phase === 'prep') p2Talk(); else if (P2.phase === 'talk') p2Finish('stopped'); else p2Start(); });
+        document.getElementById('p2-cancel')?.addEventListener('click', () => p2Reset());
 
         document.getElementById('btn-save-speaking')?.addEventListener('click', async () => {
             if (!activeSpeakingTest) return showToast("Start a Speaking test first!", "error");
