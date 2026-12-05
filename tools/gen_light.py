@@ -1,6 +1,8 @@
-"""Generate the 'keep its own look' list for the light theme.
-Light mode flips the whole page with a filter. Surfaces that are solid colour or originally light (bright buttons, gradient cards,
-white cards) must be flipped back, and anything inside them must not be flipped a third time.
+"""Light theme generator.
+The light theme is plain CSS variables (no page filter, so vivid colours stay exactly as designed):
+  - dark neutral surfaces, borders, shadows, white-alpha tints and text colours in style.css / index.html are wrapped as
+    var(--lt-ROLE, original). Dark mode never defines the variables, so it keeps the original value; light mode defines them on <html>.
+  - 'keep' surfaces (bright buttons, gradient cards, white cards) reset every variable, so they and everything inside keep their own colours.
 Run:  python3 tools/gen_light.py   (rewrites the marked block at the end of style.css; run it again whenever a new bright button or white card is added)"""
 import re, colorsys, sys, os
 
@@ -85,29 +87,48 @@ def blocks(text, depth=0):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
-# Light palette. The page is flipped with a filter, so a colour written here must be the colour BEFORE the flip.
-# pre(T) is the colour that comes out as T after invert(1) hue-rotate(180deg).  Dark neutral surfaces in style.css are changed to
-# var(--lt-ROLE, original): in dark mode nothing changes (the fallback is the old colour); in light mode the role gives a crisp
-# white card / grey fill.  Inside flipped-back surfaces the roles are reset, so those keep their original look.
+# Light palette. Dark neutral surfaces in style.css are changed to var(--lt-ROLE, original): in dark mode nothing changes (the
+# fallback is the old colour); in light mode the role gives a crisp white card / grey fill. Inside 'keep' surfaces the roles are reset.
 # ---------------------------------------------------------------------------------------------------------------------
-HUE180 = [[-0.574, 1.43, 0.144], [0.426, 0.43, 0.144], [0.426, 1.43, -0.856]]
-
-
-def pre(hexv, alpha=None):
-    h = hexv.lstrip('#')
-    t = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
-    q = [max(0.0, min(1.0, sum(HUE180[i][j] * t[j] for j in range(3)))) for i in range(3)]
-    p = [round((1 - v) * 255) for v in q]
-    if alpha is None:
-        return '#%02x%02x%02x' % tuple(p)
-    return 'rgba(%d,%d,%d,%s)' % (p[0], p[1], p[2], alpha)
-
-
 ROLE_HEX = {'page': '#edf1f7', 'card': '#ffffff', 'inset': '#f8fafc', 'fill': '#f1f5f9', 'fill2': '#e2e8f0', 'track': '#cbd5e1', 'mute': '#94a3b8'}
 # Text: a flipped light-on-dark page looks about one weight heavier and much harder than a real light page, so the text colours are
 # softened one step (near-black -> slate-800) and every weight from 600 up is lowered one step.
 TEXT_HEX = {'tx0': '#1e293b', 'tx2': '#334155', 'tx3': '#475569', 'tx4': '#5b6b82', 'tx5': '#64748b', 'tx6': '#64748b'}
 TEXT_FROM = {'#fff': 'tx0', '#ffffff': 'tx0', '#f8fafc': 'tx0', '#f1f5f9': 'tx0', '#e2e8f0': 'tx2', '#cbd5e1': 'tx3', '#94a3b8': 'tx4', '#64748b': 'tx5', '#475569': 'tx6'}
+# Accent colours (amber, cyan, rose ...) are light tints on the dark UI. A plain flip turns them into dull dark browns and greens, so in
+# light mode they become the proper saturated shade of the same hue: ACC for text, ICO (a little brighter) for icons.
+ACC = {'red': '#dc2626', 'rose': '#e11d48', 'pink': '#db2777', 'fuchsia': '#a21caf', 'purple': '#9333ea', 'violet': '#7c3aed', 'indigo': '#4f46e5', 'blue': '#2563eb', 'sky': '#0369a1', 'cyan': '#0e7490', 'teal': '#0f766e', 'emerald': '#047857', 'green': '#15803d', 'lime': '#4d7c0f', 'yellow': '#a16207', 'amber': '#b45309', 'orange': '#c2410c'}
+ICO = dict(ACC, fuchsia='#c026d3', sky='#0284c7', cyan='#0891b2', teal='#0d9488', emerald='#059669', green='#16a34a', lime='#65a30d', yellow='#ca8a04', amber='#d97706', orange='#ea580c')
+TWPAL = {   # Tailwind v3 shades used for text on the dark UI (needed as the fallback colour)
+    'amber': {'200': '#fde68a', '300': '#fcd34d', '400': '#fbbf24', '500': '#f59e0b'}, 'yellow': {'200': '#fef08a', '300': '#fde047', '400': '#facc15', '500': '#eab308'},
+    'orange': {'200': '#fed7aa', '300': '#fdba74', '400': '#fb923c', '500': '#f97316'}, 'red': {'200': '#fecaca', '300': '#fca5a5', '400': '#f87171', '500': '#ef4444'},
+    'rose': {'200': '#fecdd3', '300': '#fda4af', '400': '#fb7185', '500': '#f43f5e'}, 'pink': {'200': '#fbcfe8', '300': '#f9a8d4', '400': '#f472b6', '500': '#ec4899'},
+    'fuchsia': {'200': '#f5d0fe', '300': '#f0abfc', '400': '#e879f9', '500': '#d946ef'}, 'purple': {'200': '#e9d5ff', '300': '#d8b4fe', '400': '#c084fc', '500': '#a855f7'},
+    'violet': {'200': '#ddd6fe', '300': '#c4b5fd', '400': '#a78bfa', '500': '#8b5cf6'}, 'indigo': {'200': '#c7d2fe', '300': '#a5b4fc', '400': '#818cf8', '500': '#6366f1'},
+    'blue': {'200': '#bfdbfe', '300': '#93c5fd', '400': '#60a5fa', '500': '#3b82f6'}, 'sky': {'200': '#bae6fd', '300': '#7dd3fc', '400': '#38bdf8', '500': '#0ea5e9'},
+    'cyan': {'200': '#a5f3fc', '300': '#67e8f9', '400': '#22d3ee', '500': '#06b6d4'}, 'teal': {'200': '#99f6e4', '300': '#5eead4', '400': '#2dd4bf', '500': '#14b8a6'},
+    'emerald': {'200': '#a7f3d0', '300': '#6ee7b7', '400': '#34d399', '500': '#10b981'}, 'green': {'200': '#bbf7d0', '300': '#86efac', '400': '#4ade80', '500': '#22c55e'},
+    'lime': {'200': '#d9f99d', '300': '#bef264', '400': '#a3e635', '500': '#84cc16'}}
+
+
+def accent_family(hexv):
+    """family name for a light/bright accent colour written as #rrggbb, or None for neutrals and dark colours"""
+    h = hexv.lstrip('#')
+    if len(h) == 3:
+        h = ''.join(c * 2 for c in h)
+    r, g, b = (int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+    mx, mn = max(r, g, b), min(r, g, b)
+    l, c = (mx + mn) / 2, mx - mn
+    if l < 0.48 or c < 0.3:
+        return None
+    hue = colorsys.rgb_to_hls(r, g, b)[0] * 360
+    for hi, fam in ((12, 'red'), (30, 'orange'), (47, 'amber'), (62, 'yellow'), (95, 'lime'), (150, 'green'), (170, 'emerald'), (186, 'teal'),
+                    (193, 'cyan'), (210, 'sky'), (228, 'blue'), (248, 'indigo'), (266, 'violet'), (288, 'purple'), (318, 'fuchsia'), (346, 'pink'), (360, 'rose')):
+        if hue < hi:
+            return fam
+    return 'red'
+
+
 WEIGHT_LIGHT = {'600': '500', '700': '600', '800': '700', '900': '800'}
 SCRIM_SELS = ('.app-overlay', '.cm')
 
@@ -160,6 +181,87 @@ def leaf_rules(text, off=0):
         i = k
 
 
+TOK_RE = re.compile(r'#[0-9a-fA-F]{3,8}\b|rgba?\((?!var\()[^)]*\)')   # colour tokens (not the ones we already turned into rgba(var(..)))
+BORDER_PROPS = r'(?:border(?:-top|-right|-bottom|-left)?(?:-color)?|outline(?:-color)?)'
+
+
+def lightness(c):
+    return (max(c[:3]) + min(c[:3])) / 2
+
+
+def is_white(c):
+    return min(c[:3]) >= 0.97
+
+
+def border_role(c):
+    l = lightness(c)
+    return 'fill2' if l < 0.28 else ('track' if l < 0.45 else 'mute')
+
+
+def fmt_alpha(a):
+    return ('%.3f' % a).rstrip('0').rstrip('.') or '0'
+
+
+def rewrite_tokens(val, fn):
+    """apply fn(token_text, parsed_colour) -> replacement or None to every colour token that is not already inside a var(--lt-..)"""
+    skip = []
+    for m in re.finditer(r'var\(--lt-[\w-]+,\s*', val):
+        t = TOK_RE.match(val, m.end())
+        if t:
+            skip.append(t.start())
+    out = val
+    for m in reversed(list(TOK_RE.finditer(val))):
+        if m.start() in skip:
+            continue
+        c = parse_color(m.group(0))
+        if c is None:
+            continue
+        r = fn(m.group(0), c)
+        if r:
+            out = out[:m.start()] + r + out[m.end():]
+    return out
+
+
+def ink(c):
+    return 'rgba(var(--lt-ink, 255,255,255), %s)' % fmt_alpha(c[3])
+
+
+def tune_value(prop, val, sel, card_sels):
+    """new value for one declaration, or the same value"""
+    if 'url(' in val:
+        return val
+    if prop.startswith('background'):
+        def f(t, c):
+            if neutral_dark(c) and c[3] >= 0.05 and not is_white(c):
+                role = role_of(sel, c)
+                if role == 'card':
+                    card_sels.extend(x.strip() for x in sel.split(',') if x.strip() and ':' not in x)
+                return 'var(--lt-%s, %s)' % (role, t)
+            if is_white(c) and 0.01 <= c[3] <= 0.35:
+                return ink(c)
+        return rewrite_tokens(val, f)
+    if re.fullmatch(BORDER_PROPS, prop):
+        def f(t, c):
+            if is_white(c) and c[3] < 0.95:
+                return ink(c)
+            if neutral_dark(c) and c[3] >= 0.9 and not is_white(c):
+                return 'var(--lt-%s, %s)' % (border_role(c), t)
+        return rewrite_tokens(val, f)
+    if prop in ('box-shadow', 'text-shadow'):
+        def f(t, c):
+            if is_white(c) and c[3] < 0.95:
+                return ink(c)
+            if neutral_dark(c) and c[3] < 0.95 and lightness(c) < 0.15:
+                return 'rgba(var(--lt-sh, %d,%d,%d), calc(%s * var(--lt-shk, 1)))' % (round(c[0] * 255), round(c[1] * 255), round(c[2] * 255), fmt_alpha(c[3]))
+        return rewrite_tokens(val, f)
+    if prop == 'color':
+        def f(t, c):
+            if is_white(c) and c[3] < 0.95:
+                return ink(c)
+        return rewrite_tokens(val, f)
+    return val
+
+
 def tune(css):
     edits, card_sels = [], []
     for sel, a, b in leaf_rules(css):
@@ -167,21 +269,18 @@ def tune(css):
             continue
         body = css[a:b]
         new = body
-        for m in reversed(list(re.finditer(r'(?<![\w-])(background(?:-color|-image)?)(\s*:\s*)([^;]+)', body))):
-            val = m.group(3)
-            toks = list(COLOR_RE.finditer(val))
-            cols = [parse_color(t.group(0)) for t in toks]
-            if not toks or 'var(--lt-' in val or any(c is None for c in cols) or not all(neutral_dark(c) for c in cols):
+        for m in reversed(list(re.finditer(r'(?<![\w-])([a-z-]+)(\s*:\s*)([^;]+)', new))):
+            prop = m.group(1)
+            if prop.startswith('--'):
                 continue
-            nv = val
-            for t, c in reversed(list(zip(toks, cols))):
-                role = role_of(sel, c)
-                nv = nv[:t.start()] + 'var(--lt-%s, %s)' % (role, t.group(0)) + nv[t.end():]
-                if role == 'card':
-                    card_sels.extend(x.strip() for x in sel.split(',') if x.strip() and ':' not in x)
-            new = new[:m.start(3)] + nv + new[m.end(3):]
+            nv = tune_value(prop, m.group(3), sel, card_sels)
+            if nv != m.group(3):
+                new = new[:m.start(3)] + nv + new[m.end(3):]
         for m in reversed(list(re.finditer(r'(?<![\w-])color(\s*:\s*)(#[0-9a-fA-F]{3,6})(\s*!important)?(?=\s*[;}]|\s*$)', new))):
             key = TEXT_FROM.get(m.group(2).lower())
+            if not key:
+                fam = accent_family(m.group(2))
+                key = ('ac-' + fam) if fam else None
             if key:
                 new = new[:m.start(2)] + 'var(--lt-%s, %s)' % (key, m.group(2)) + new[m.end(2):]
         for m in reversed(list(re.finditer(r'(?<![\w-])font-weight(\s*:\s*)(600|700|800|900|bold)(\s*!important)?(?=\s*[;}]|\s*$)', new))):
@@ -196,6 +295,27 @@ def tune(css):
 
 css, CARD_SELS = tune(css)
 src = css
+
+
+def tune_inline(htm):
+    """inline style="color:#xxxxxx" -> var(--lt-role, #xxxxxx), so light mode can recolour it (and flipped-back cards keep it)"""
+    def one(m):
+        body = m.group(2)
+        def col(c):
+            v = c.group(2)
+            key = TEXT_FROM.get(v.lower())
+            if not key:
+                fam = accent_family(v)
+                key = ('ac-' + fam) if fam else None
+            return c.group(0) if not key else c.group(0).replace(v, 'var(--lt-%s, %s)' % (key, v))
+        return m.group(1) + re.sub(r'((?<![\w-])color\s*:\s*)(#[0-9a-fA-F]{3,6})(?![0-9a-fA-F])', col, body) + m.group(3)
+    return re.sub(r'(style=")([^"]*)(")', one, htm)
+
+
+_h = open(HTML).read()
+_h2 = tune_inline(_h)
+if _h2 != _h:
+    open(HTML, 'w').write(_h2)
 
 keep = []
 seen = set()
@@ -234,13 +354,10 @@ if re.search(r'(?<![\w-])bg-white(?![\w/-])', html):
 if 'bg-gradient-to-' in html:
     tw.append('[class*="bg-gradient-to-"]:not([class*="bg-clip-text"])')
 
-# native controls are drawn by the browser (white boxes, accent ticks), so they are flipped back as well
-native = ['input[type="checkbox"]', 'input[type="radio"]', 'input[type="range"]', 'progress', 'meter']
-items = keep + tw + native
+items = keep + tw
 # bare element selectors and the print report paper are not part of this
 items = [x for x in items if x not in ('html', 'body')]
 lst = ',\n'.join('    ' + x for x in items)
-inner = ',\n'.join('    ' + x for x in items)
 
 
 # Tailwind surfaces and dim text used in the markup
@@ -258,27 +375,44 @@ for pfx, shade, al in sorted(set(re.findall(r'(?<![\w/-])((?:hover:)?)bg-slate-(
 for shade, hexv, key in (('100', '#f1f5f9', 'tx0'), ('200', '#e2e8f0', 'tx2'), ('300', '#cbd5e1', 'tx3'), ('400', '#94a3b8', 'tx4'), ('500', '#64748b', 'tx5'), ('600', '#475569', 'tx6')):
     if re.search(r'(?<![\w/-])text-slate-' + shade + r'(?![\w/-])', html):
         tw_rules.append('html[data-theme="light"] [class~="text-slate-%s"] { color: var(--lt-%s, %s); }' % (shade, key, hexv))
+html = open(HTML).read()
+for fam, shades in TWPAL.items():
+    for shade, hexv in shades.items():
+        if re.search(r'(?<![\w/:-])text-%s-%s(?![\w/-])' % (fam, shade), html):
+            tw_rules.append('html[data-theme="light"] [class~="text-%s-%s"] { color: var(--lt-ac-%s, %s); }' % (fam, shade, fam, hexv))
+            tw_rules.append('html[data-theme="light"] i[class~="text-%s-%s"] { color: var(--lt-ic-%s, %s); }' % (fam, shade, fam, hexv))
 if re.search(r'(?<![\w/-])text-white(?![\w/-])', html):
     tw_rules.append('html[data-theme="light"] [class~="text-white"] { color: var(--lt-tx0, #fff); }')
 for cls, w in (('font-semibold', '600'), ('font-bold', '700'), ('font-extrabold', '800'), ('font-black', '900')):
     if re.search(r'(?<![\w/-])' + cls + r'(?![\w/-])', html):
         tw_rules.append('html[data-theme="light"] [class~="%s"] { font-weight: var(--lt-fw%s, %s); }' % (cls, w, w))
 tw_rules.append('html[data-theme="light"] :is(b, strong, th) { font-weight: var(--lt-fw700, bolder); }')
+for shade, al in sorted(set(re.findall(r'(?<![\w/-])border-slate-(600|700|800)((?:/\d+)?)(?![\w/])', html))):
+    rgb = {'600': (71, 85, 105), '700': (51, 65, 85), '800': (30, 41, 59)}[shade]
+    role = {'600': 'track', '700': 'fill2', '800': 'fill2'}[shade]
+    fb = '#%02x%02x%02x' % rgb if not al else 'rgb(%d %d %d / %s)' % (rgb + (int(al[1:]) / 100,))
+    tw_rules.append('html[data-theme="light"] [class~="border-slate-%s%s"] { border-color: var(--lt-%s, %s); }' % (shade, al, role, fb))
 tw_block = '\n'.join(tw_rules)
 
-all_vars = ['--lt-%s' % k for k in list(ROLE_HEX) + ['scrim', 'veil'] + list(TEXT_HEX)] + ['--lt-fw' + w for w in WEIGHT_LIGHT]
-var_defs = '\n'.join('    %s: %s;' % ('--lt-' + k, pre(v)) for k, v in ROLE_HEX.items())
-var_defs += '\n    --lt-scrim: %s;\n    --lt-veil: %s;' % (pre('#0f172a', 0.45), pre('#edf1f7', 0.92))
-var_defs += '\n' + '\n'.join('    --lt-%s: %s;' % (k, pre(v)) for k, v in TEXT_HEX.items())
+all_vars = ['--lt-%s' % k for k in list(ROLE_HEX) + ['scrim', 'veil'] + list(TEXT_HEX)] + ['--lt-fw' + w for w in WEIGHT_LIGHT] + ['--lt-ac-' + f for f in ACC] + ['--lt-ic-' + f for f in ICO] + ['--lt-ink', '--lt-sh', '--lt-shk']
+var_defs = '\n'.join('    %s: %s;' % ('--lt-' + k, v) for k, v in ROLE_HEX.items())
+var_defs += '\n    --lt-scrim: rgba(15,23,42,0.42);\n    --lt-veil: rgba(237,241,247,0.92);'
+var_defs += '\n' + '\n'.join('    --lt-%s: %s;' % (k, v) for k, v in TEXT_HEX.items())
 var_defs += '\n' + '\n'.join('    --lt-fw%s: %s;' % (a, b) for a, b in WEIGHT_LIGHT.items())
-var_defs += '\n    --lt-shadow: 0 1px 2px %s, 0 8px 22px -10px %s;' % (pre('#0f172a', 0.07), pre('#0f172a', 0.16))
+var_defs += '\n' + '\n'.join('    --lt-ac-%s: %s;' % (f, v) for f, v in ACC.items())
+var_defs += '\n' + '\n'.join('    --lt-ic-%s: %s;' % (f, v) for f, v in ICO.items())
+var_defs += '\n    --lt-ink: 15,23,42;\n    --lt-sh: 15,23,42;\n    --lt-shk: 0.4;'
+var_defs += '\n    --lt-shadow: 0 1px 2px rgba(15,23,42,0.07), 0 8px 22px -10px rgba(15,23,42,0.16);'
 reset = '; '.join('%s: initial' % v for v in all_vars + ['--lt-shadow'])
 card_list = ',\n    '.join(['.glass-panel'] + [x for x in CARD_SELS if x != '.glass-panel'])
 TUNE = f"""
-/* palette for the light theme: white cards on a soft grey page (values are pre-flip, see gen_light.py) */
+/* palette for the light theme: white cards on a soft grey page. Real colours, no filter. */
 html[data-theme="light"] {{
+    color-scheme: light;
 {var_defs}
 }}
+/* bright surfaces (buttons, gradient cards, selected chips) and originally light surfaces (white cards, the report paper) keep their own colours:
+   every light-theme variable is reset on them, so the original value written in the rule applies to them and to everything inside */
 html[data-theme="light"] :is(
 {lst}
 ) {{ {reset}; }}
@@ -286,24 +420,16 @@ html[data-theme="light"] .aurora-bg {{ display: none; }}
 html[data-theme="light"] :is(
     {card_list}
 ) {{ box-shadow: var(--lt-shadow, 0 0 0 transparent); }}
+/* gradient lettering needs darker stops on a light page */
+html[data-theme="light"] .db-name span {{ background-image: linear-gradient(90deg, #2563eb, #0891b2, #7c3aed); }}
+html[data-theme="light"] [class~="bg-clip-text"] {{ background-image: linear-gradient(90deg, #1e293b, #2563eb, #7c3aed); }}
+html[data-theme="light"] input[type="date"]::-webkit-calendar-picker-indicator {{ filter: none; }}
+html[data-theme="light"] .db-skill .t {{ color: color-mix(in srgb, var(--c) 62%, #0f172a); }}
 {tw_block}
 """
 
 out = f'''
 {BEGIN}
-/* flipped back: colour surfaces (buttons, gradient cards, selected chips) and originally light surfaces (white cards, the report paper) */
-html[data-theme="light"] :is(
-{lst}
-) {{ filter: invert(1) hue-rotate(180deg); }}
-/* ...and nothing inside them is flipped a second time */
-html[data-theme="light"] :is(
-{inner}
-) :is(
-{inner}
-) {{ filter: none; }}
-html[data-theme="light"] :is(
-{inner}
-) :is(img, video, canvas, picture, iframe) {{ filter: none; }}
 {TUNE}
 {END}
 '''

@@ -50,7 +50,7 @@
         }
     </script>
 
-    <link rel="stylesheet" href="style.css?v=20261203a">
+    <link rel="stylesheet" href="style.css?v=20261205b">
 </head>
 <body class="flex flex-col antialiased relative text-slate-100 overflow-hidden">
 
@@ -193,28 +193,28 @@
                     <div class="db-grid2">
                         <div id="streak-card" class="db-card db-row">
                             <div>
-                                <p class="db-eyebrow" style="color:#fdba74"><i class="fa-solid fa-fire"></i> Study streak</p>
+                                <p class="db-eyebrow" style="color:var(--lt-ac-amber, #fdba74)"><i class="fa-solid fa-fire"></i> Study streak</p>
                                 <p id="dash-streak" class="db-big">0 <small>Days</small></p>
                                 <p id="streak-timer-note" class="sx-hint" style="margin:0;font-size:.74rem">Finish any practice today to start your streak.</p>
                                 <div id="sd-week" class="sd-week" aria-label="Your last 7 days"></div>
                             </div>
-                            <div class="db-ic" style="background:rgba(249,115,22,.2);color:#fb923c"><i class="fa-solid fa-fire-flame-curved flame-glow"></i></div>
+                            <div class="db-ic" style="background:rgba(249,115,22,.2);color:var(--lt-ac-orange, #fb923c)"><i class="fa-solid fa-fire-flame-curved flame-glow"></i></div>
                         </div>
                         <div class="db-card">
                             <div class="db-row">
-                                <div><p class="db-eyebrow" style="color:#c4b5fd"><i class="fa-regular fa-clock"></i> Exam countdown</p>
+                                <div><p class="db-eyebrow" style="color:var(--lt-ac-violet, #c4b5fd)"><i class="fa-regular fa-clock"></i> Exam countdown</p>
                                     <p id="dash-countdown" class="db-big">-- <small>Days left</small></p></div>
-                                <div class="db-ic" style="background:rgba(139,92,246,.2);color:#a78bfa"><i class="fa-regular fa-calendar-check"></i></div>
+                                <div class="db-ic" style="background:rgba(139,92,246,.2);color:var(--lt-ac-violet, #a78bfa)"><i class="fa-regular fa-calendar-check"></i></div>
                             </div>
                             <div class="db-date"><input type="date" id="quick-exam-date" aria-label="Exam date"><button type="button" id="btn-save-quick-date" class="sx-btn">Set date</button></div>
                         </div>
                     </div>
 
                     <div id="today-verdict-card" class="db-card db-row">
-                        <div><p class="db-eyebrow" style="color:#93c5fd">Today</p><h3 id="today-verdict-title" style="margin:.15rem 0 0">⏳ No Tests Graded Today</h3></div>
+                        <div><p class="db-eyebrow" style="color:var(--lt-ac-blue, #93c5fd)">Today</p><h3 id="today-verdict-title" style="margin:.15rem 0 0">⏳ No Tests Graded Today</h3></div>
                         <div style="display:flex;gap:1rem;text-align:center">
-                            <div><p class="sx-hint" style="margin:0;font-size:.66rem;text-transform:uppercase">Tests</p><p id="today-test-count" style="margin:0;font-size:1.3rem;font-weight:900;color:#fff">0</p></div>
-                            <div><p class="sx-hint" style="margin:0;font-size:.66rem;text-transform:uppercase">Avg band</p><p id="today-avg-band" style="margin:0;font-size:1.3rem;font-weight:900;color:#34d399">--</p></div>
+                            <div><p class="sx-hint" style="margin:0;font-size:.66rem;text-transform:uppercase">Tests</p><p id="today-test-count" style="margin:0;font-size:1.3rem;font-weight:900;color:var(--lt-tx0, #fff)">0</p></div>
+                            <div><p class="sx-hint" style="margin:0;font-size:.66rem;text-transform:uppercase">Avg band</p><p id="today-avg-band" style="margin:0;font-size:1.3rem;font-weight:900;color:var(--lt-ac-emerald, #34d399)">--</p></div>
                         </div>
                     </div>
 
@@ -226,22 +226,22 @@
                     </div>
 
                     <div class="db-quick">
-                        <button type="button" class="db-q" onclick="document.querySelector('[data-target=vocab]').click()"><span class="db-ic" style="background:rgba(20,184,166,.2);color:#2dd4bf"><i class="fa-solid fa-book-bookmark"></i></span><span>Vocabulary<small id="db-vocab-sub">New words and quizzes</small></span></button>
-                        <button type="button" class="db-q" onclick="document.querySelector('[data-target=grammar]').click()"><span class="db-ic" style="background:rgba(139,92,246,.2);color:#a78bfa"><i class="fa-solid fa-spell-check"></i></span><span>Grammar<small>Short drills</small></span></button>
-                        <button type="button" class="db-q" onclick="document.querySelector('[data-target=mock]').click()"><span class="db-ic" style="background:rgba(245,158,11,.2);color:#fbbf24"><i class="fa-solid fa-flag-checkered"></i></span><span>Full Mock Test<small>All 4 skills, overall band</small></span></button>
-                        <button type="button" class="db-q" onclick="document.querySelector('[data-target=mistakes]').click()"><span class="db-ic" style="background:rgba(244,63,94,.2);color:#fb7185"><i class="fa-solid fa-triangle-exclamation"></i></span><span>Mistake Notebook<small>Retry what you missed</small></span></button>
-                        <button type="button" class="db-q" onclick="document.querySelector('[data-target=report]').click()"><span class="db-ic" style="background:rgba(56,189,248,.2);color:#38bdf8"><i class="fa-solid fa-file-lines"></i></span><span>Progress Report<small>Print or save as PDF</small></span></button>
+                        <button type="button" class="db-q" onclick="document.querySelector('[data-target=vocab]').click()"><span class="db-ic" style="background:rgba(20,184,166,.2);color:var(--lt-ac-teal, #2dd4bf)"><i class="fa-solid fa-book-bookmark"></i></span><span>Vocabulary<small id="db-vocab-sub">New words and quizzes</small></span></button>
+                        <button type="button" class="db-q" onclick="document.querySelector('[data-target=grammar]').click()"><span class="db-ic" style="background:rgba(139,92,246,.2);color:var(--lt-ac-violet, #a78bfa)"><i class="fa-solid fa-spell-check"></i></span><span>Grammar<small>Short drills</small></span></button>
+                        <button type="button" class="db-q" onclick="document.querySelector('[data-target=mock]').click()"><span class="db-ic" style="background:rgba(245,158,11,.2);color:var(--lt-ac-amber, #fbbf24)"><i class="fa-solid fa-flag-checkered"></i></span><span>Full Mock Test<small>All 4 skills, overall band</small></span></button>
+                        <button type="button" class="db-q" onclick="document.querySelector('[data-target=mistakes]').click()"><span class="db-ic" style="background:rgba(244,63,94,.2);color:var(--lt-ac-rose, #fb7185)"><i class="fa-solid fa-triangle-exclamation"></i></span><span>Mistake Notebook<small>Retry what you missed</small></span></button>
+                        <button type="button" class="db-q" onclick="document.querySelector('[data-target=report]').click()"><span class="db-ic" style="background:rgba(56,189,248,.2);color:var(--lt-ac-sky, #38bdf8)"><i class="fa-solid fa-file-lines"></i></span><span>Progress Report<small>Print or save as PDF</small></span></button>
                     </div>
 
                     <div class="db-card">
-                        <h3><i class="fa-solid fa-chart-line" style="color:#22d3ee"></i> My band progress</h3>
+                        <h3><i class="fa-solid fa-chart-line" style="color:var(--lt-ac-cyan, #22d3ee)"></i> My band progress</h3>
                         <div id="progress-legend"></div>
                         <div id="progress-chart" class="w-full"></div>
                         <p id="progress-hint" class="sx-hint" style="margin:.5rem 0 0"></p>
                     </div>
 
                     <div class="db-card">
-                        <h3><i class="fa-solid fa-trophy" style="color:#fbbf24"></i> Study leaderboard</h3>
+                        <h3><i class="fa-solid fa-trophy" style="color:var(--lt-ac-amber, #fbbf24)"></i> Study leaderboard</h3>
                         <p class="sx-hint" style="margin:0 0 .5rem;font-size:.76rem">Every graded test earns <b>Band × 10</b> points. Only your first attempt at each test counts.</p>
                         <div id="leaderboard-body" class="lb-list"></div>
                     </div>
@@ -467,28 +467,28 @@
 
                     <div id="writing-work" class="sx-work hide">
                     <details id="wp-plan" class="sx-fold">
-                        <summary><i class="fa-solid fa-list-check" style="color:#34d399"></i>Plan first: 4 short notes</summary>
+                        <summary><i class="fa-solid fa-list-check" style="color:var(--lt-ac-emerald, #34d399)"></i>Plan first: 4 short notes</summary>
                         <div class="sx-fold-body">
                             <label class="wp-l" id="wp-l0" for="wp-0"></label><textarea id="wp-0" class="wp-in" rows="2"></textarea>
                             <label class="wp-l" id="wp-l1" for="wp-1"></label><textarea id="wp-1" class="wp-in" rows="2"></textarea>
                             <label class="wp-l" id="wp-l2" for="wp-2"></label><textarea id="wp-2" class="wp-in" rows="2"></textarea>
                             <label class="wp-l" id="wp-l3" for="wp-3"></label><textarea id="wp-3" class="wp-in" rows="2"></textarea>
-                            <button type="button" id="wp-check" class="sx-btn sx-btn-ghost"><i class="fa-solid fa-magnifying-glass" style="color:#34d399"></i>Check my plan</button>
+                            <button type="button" id="wp-check" class="sx-btn sx-btn-ghost"><i class="fa-solid fa-magnifying-glass" style="color:var(--lt-ac-emerald, #34d399)"></i>Check my plan</button>
                             <div id="wp-fb" class="hide sx-result ai-prose"></div>
                         </div>
                     </details>
                     <textarea id="writing-area" class="sx-area" placeholder="Type your answer here. Plan first: introduction, 2-3 body paragraphs, conclusion." spellcheck="false"></textarea>
-                    <label class="sx-btn sx-btn-ghost sx-photo"><i class="fa-solid fa-camera" style="color:#38bdf8"></i>Wrote on paper? Photo of my handwriting<input type="file" id="hw-upload-single" accept="image/*" multiple class="hide"></label>
+                    <label class="sx-btn sx-btn-ghost sx-photo"><i class="fa-solid fa-camera" style="color:var(--lt-ac-sky, #38bdf8)"></i>Wrote on paper? Photo of my handwriting<input type="file" id="hw-upload-single" accept="image/*" multiple class="hide"></label>
                     <p id="hw-note-single" class="sx-photo-note hide"></p>
                     <details id="xr-box" class="sx-fold">
-                        <summary><i class="fa-solid fa-microscope" style="color:#22d3ee"></i>Essay X-ray: instant check, no AI</summary>
+                        <summary><i class="fa-solid fa-microscope" style="color:var(--lt-ac-cyan, #22d3ee)"></i>Essay X-ray: instant check, no AI</summary>
                         <div class="sx-fold-body"><div id="xr-body"></div></div>
                     </details>
 
                     <button type="button" id="btn-ai-grade-essay" class="sx-btn sx-btn-main"><i class="fa-solid fa-wand-magic-sparkles"></i>Mark my writing &amp; save score</button>
                     <div class="sx-row">
-                        <button type="button" id="btn-ai-writing-sample" class="sx-btn sx-btn-ghost"><i class="fa-solid fa-lightbulb" style="color:#fbbf24"></i>Model answer</button>
-                        <button type="button" id="btn-ai-writing-rewrite" class="sx-btn sx-btn-ghost"><i class="fa-solid fa-code-compare" style="color:#34d399"></i>Band 7 rewrite</button>
+                        <button type="button" id="btn-ai-writing-sample" class="sx-btn sx-btn-ghost"><i class="fa-solid fa-lightbulb" style="color:var(--lt-ac-amber, #fbbf24)"></i>Model answer</button>
+                        <button type="button" id="btn-ai-writing-rewrite" class="sx-btn sx-btn-ghost"><i class="fa-solid fa-code-compare" style="color:var(--lt-ac-emerald, #34d399)"></i>Band 7 rewrite</button>
                         <button type="button" id="btn-save-writing" class="sx-btn sx-btn-ghost"><i class="fa-solid fa-floppy-disk"></i>Save draft</button>
                     </div>
 
@@ -515,7 +515,7 @@
                             </div>
                             <div id="wf-prompt" class="sx-paper"></div>
                             <textarea id="wf-area" class="sx-area" placeholder="Type your answer here." spellcheck="false"></textarea>
-                            <label class="sx-btn sx-btn-ghost sx-photo"><i class="fa-solid fa-camera" style="color:#38bdf8"></i>Wrote on paper? Photo of my handwriting<input type="file" id="hw-upload-full" accept="image/*" multiple class="hide"></label>
+                            <label class="sx-btn sx-btn-ghost sx-photo"><i class="fa-solid fa-camera" style="color:var(--lt-ac-sky, #38bdf8)"></i>Wrote on paper? Photo of my handwriting<input type="file" id="hw-upload-full" accept="image/*" multiple class="hide"></label>
                             <p id="hw-note-full" class="sx-photo-note hide"></p>
                             <button type="button" id="wf-submit" class="sx-btn sx-btn-main"><i class="fa-solid fa-paper-plane"></i>Submit both tasks for marking</button>
                             <p class="sx-note">Your answers are kept on this phone while you write, so a refresh will not lose them.</p>
@@ -524,7 +524,7 @@
                     </div>
 
                     <details class="sx-fold">
-                        <summary><i class="fa-solid fa-lightbulb" style="color:#fbbf24"></i>Examiner tips</summary>
+                        <summary><i class="fa-solid fa-lightbulb" style="color:var(--lt-ac-amber, #fbbf24)"></i>Examiner tips</summary>
                         <div class="sx-fold-body">
                             <div class="sx-tip"><em>1</em><span><b>Task response.</b> Answer every part of the question and state a clear opinion in the introduction.</span></div>
                             <div class="sx-tip"><em>2</em><span><b>Structure.</b> Four paragraphs: introduction, two body paragraphs, conclusion.</span></div>
@@ -534,7 +534,7 @@
                     </details>
 
                     <details class="sx-fold">
-                        <summary><i class="fa-solid fa-folder-open" style="color:#fbbf24"></i>Your saved writing (<span id="writing-saved-count">0</span>)</summary>
+                        <summary><i class="fa-solid fa-folder-open" style="color:var(--lt-ac-amber, #fbbf24)"></i>Your saved writing (<span id="writing-saved-count">0</span>)</summary>
                         <div class="sx-fold-body">
                             <div class="sx-row">
                                 <select id="writing-test-selector" class="sx-sel"><option value="">Choose a saved test</option></select>
@@ -581,7 +581,7 @@
 
                     <button type="button" id="btn-grade-speaking" class="sx-btn sx-btn-main"><i class="fa-solid fa-wand-magic-sparkles"></i>Mark my speaking &amp; save score</button>
                     <div class="sx-row">
-                        <button type="button" id="btn-ai-speaking-sample" class="sx-btn sx-btn-ghost"><i class="fa-solid fa-lightbulb" style="color:#fbbf24"></i>Model answer</button>
+                        <button type="button" id="btn-ai-speaking-sample" class="sx-btn sx-btn-ghost"><i class="fa-solid fa-lightbulb" style="color:var(--lt-ac-amber, #fbbf24)"></i>Model answer</button>
                         <button type="button" id="btn-save-speaking" class="sx-btn sx-btn-ghost"><i class="fa-solid fa-floppy-disk"></i>Save draft</button>
                     </div>
 
@@ -598,7 +598,7 @@
                     </div>
 
                     <details class="sx-fold">
-                        <summary><i class="fa-solid fa-lightbulb" style="color:#fbbf24"></i>Examiner tips</summary>
+                        <summary><i class="fa-solid fa-lightbulb" style="color:var(--lt-ac-amber, #fbbf24)"></i>Examiner tips</summary>
                         <div class="sx-fold-body">
                             <div class="sx-tip"><em>1</em><span><b>Past, present, future.</b> In Part 2, cover what happened, how it is now and what you expect, to keep talking for two minutes.</span></div>
                             <div class="sx-tip"><em>2</em><span><b>Keep going.</b> Use phrases like <i>"What stood out to me was..."</i> instead of pausing.</span></div>
@@ -607,7 +607,7 @@
                     </details>
 
                     <details class="sx-fold">
-                        <summary><i class="fa-solid fa-folder-open" style="color:#fbbf24"></i>Your saved speaking tests (<span id="speaking-saved-count">0</span>)</summary>
+                        <summary><i class="fa-solid fa-folder-open" style="color:var(--lt-ac-amber, #fbbf24)"></i>Your saved speaking tests (<span id="speaking-saved-count">0</span>)</summary>
                         <div class="sx-fold-body">
                             <div class="sx-row">
                                 <select id="speaking-test-selector" class="sx-sel"><option value="">Choose a saved test</option></select>
@@ -654,7 +654,7 @@
                     <button type="button" id="btn-vocab-new" class="sx-btn sx-btn-main"><i class="fa-solid fa-wand-magic-sparkles"></i>Get 8 new words</button>
                     <div id="vocab-stage" class="qz-stage"></div>
                     <details class="sx-fold">
-                        <summary><i class="fa-solid fa-star" style="color:#fbbf24"></i>My word bank (<span id="vocab-count">0</span>)</summary>
+                        <summary><i class="fa-solid fa-star" style="color:var(--lt-ac-amber, #fbbf24)"></i>My word bank (<span id="vocab-count">0</span>)</summary>
                         <div class="sx-fold-body" id="vocab-bank"></div>
                     </details>
                   </div>
@@ -675,16 +675,16 @@
                   <div class="sx" style="max-width:34rem">
                     <div class="sx-head"><div class="sx-head-ic" style="background:linear-gradient(135deg,#3b82f6,#1d4ed8)"><i class="fa-solid fa-user-gear"></i></div><div><h2>Profile</h2><p>Your name, photo and exam goal</p></div></div>
                     <div class="sx-card" id="install-card">
-                        <h3><i class="fa-solid fa-mobile-screen-button" style="color:#34d399"></i> Install the app</h3>
-                        <p class="sx-hint" id="install-text" style="margin:0;color:#94a3b8"></p>
+                        <h3><i class="fa-solid fa-mobile-screen-button" style="color:var(--lt-ac-emerald, #34d399)"></i> Install the app</h3>
+                        <p class="sx-hint" id="install-text" style="margin:0;color:var(--lt-tx4, #94a3b8)"></p>
                         <ul class="ins-perks" id="install-perks"><li>Opens full screen from your home screen or desktop</li><li>Loads faster and keeps your saved tests offline</li><li>No app store, free, and it updates itself</li></ul>
                         <button type="button" id="btn-install" class="sx-btn sx-btn-main"><i class="fa-solid fa-download"></i>Install app</button>
                         <div id="install-help" class="ins-help hide" role="region" aria-label="How to install"></div>
                     </div>
                     <div class="sx-card" id="theme-card">
-                        <h3><i class="fa-solid fa-circle-half-stroke" style="color:#a78bfa"></i> Appearance</h3>
+                        <h3><i class="fa-solid fa-circle-half-stroke" style="color:var(--lt-ac-violet, #a78bfa)"></i> Appearance</h3>
                         <div class="th-seg" role="group" aria-label="Colour theme"><button type="button" data-theme-set="dark" aria-pressed="true"><i class="fa-solid fa-moon"></i> Dark</button><button type="button" data-theme-set="light" aria-pressed="false"><i class="fa-solid fa-sun"></i> Light</button><button type="button" data-theme-set="auto" aria-pressed="false"><i class="fa-solid fa-wand-magic-sparkles"></i> Auto</button></div>
-                        <p class="sx-hint" id="theme-hint" style="margin:0;color:#94a3b8"></p>
+                        <p class="sx-hint" id="theme-hint" style="margin:0;color:var(--lt-tx4, #94a3b8)"></p>
                     </div>
                     <div class="sx-card">
                         <div class="pf-avatar">
@@ -699,9 +699,9 @@
                         <button type="button" id="btn-save-settings" class="sx-btn sx-btn-main">Save changes</button>
                     </div>
                     <div class="sx-card">
-                        <h3><i class="fa-solid fa-plug-circle-check" style="color:#22d3ee"></i> AI connection check</h3>
-                        <p class="sx-hint" style="margin:0;color:#94a3b8">If a test or feedback will not generate, run this. It checks which AI models, voice-to-text and voice are working.</p>
-                        <button type="button" id="btn-ai-check" class="sx-btn sx-btn-ghost" style="color:#67e8f9">Test AI now</button>
+                        <h3><i class="fa-solid fa-plug-circle-check" style="color:var(--lt-ac-cyan, #22d3ee)"></i> AI connection check</h3>
+                        <p class="sx-hint" style="margin:0;color:var(--lt-tx4, #94a3b8)">If a test or feedback will not generate, run this. It checks which AI models, voice-to-text and voice are working.</p>
+                        <button type="button" id="btn-ai-check" class="sx-btn sx-btn-ghost" style="color:var(--lt-ac-cyan, #67e8f9)">Test AI now</button>
                         <div id="ai-check-result" class="sx-checkout"></div>
                     </div>
                   </div>
@@ -3870,7 +3870,7 @@ After the answer add "Why this is Band 8" with 4 short bullet points (structure,
             return { n, rows };
         }
         function xrayHTML(r) {
-            if (r.empty) return '<p class="sx-hint" style="color:#94a3b8">Write or paste your answer first. The checks appear here and update while you type.</p>';
+            if (r.empty) return '<p class="sx-hint" style="color:var(--lt-tx4, #94a3b8)">Write or paste your answer first. The checks appear here and update while you type.</p>';
             const scored = r.rows.filter(x => x.s !== 'info'), ok = scored.filter(x => x.s === 'ok').length;
             return `<div class="xr-sum"><b>${ok} of ${scored.length}</b> quick checks look good<span>${r.n} words</span></div>
                 <ul class="xr-list">${r.rows.map(x => `<li class="xr-${x.s}"><i class="xr-dot"></i><div><b>${escapeHTML(x.t)}</b><span>${x.d}</span></div></li>`).join('')}</ul>
@@ -4788,7 +4788,7 @@ Then a markdown table (Criterion | Band | Comment), "Strengths" (2 bullets), "Ma
             const c = qzEl('vocab-count'); if (c) c.textContent = keys.length;
             srsPaint();
             const box = qzEl('vocab-bank'); if (!box) return;
-            box.innerHTML = keys.length ? keys.map(k => `<div class="qz-bank"><span><b>${escapeHTML(k)}</b> <span class="sx-hint" style="color:#94a3b8">${escapeHTML(vocabBank[k].m || '')}</span> <span class="srs-chip${srsIsDue(vocabBank[k]) ? ' due' : ''}">${srsIsDue(vocabBank[k]) ? 'due' : escapeHTML(srsIn(vocabBank[k].due))}</span></span><button type="button" class="sx-iconbtn" data-rm="${escapeHTML(k)}" aria-label="Remove ${escapeHTML(k)}"><i class="fa-solid fa-xmark"></i></button></div>`).join('') + `<button type="button" class="sx-btn sx-btn-ghost" id="btn-bank-quiz" ${keys.length < 4 ? 'disabled' : ''}>Quiz me on my saved words${keys.length < 4 ? ' (save 4 first)' : ''}</button>` : '<p class="sx-hint" style="color:#94a3b8">Tap "Save word" on a card to build your own word bank.</p>';
+            box.innerHTML = keys.length ? keys.map(k => `<div class="qz-bank"><span><b>${escapeHTML(k)}</b> <span class="sx-hint" style="color:var(--lt-tx4, #94a3b8)">${escapeHTML(vocabBank[k].m || '')}</span> <span class="srs-chip${srsIsDue(vocabBank[k]) ? ' due' : ''}">${srsIsDue(vocabBank[k]) ? 'due' : escapeHTML(srsIn(vocabBank[k].due))}</span></span><button type="button" class="sx-iconbtn" data-rm="${escapeHTML(k)}" aria-label="Remove ${escapeHTML(k)}"><i class="fa-solid fa-xmark"></i></button></div>`).join('') + `<button type="button" class="sx-btn sx-btn-ghost" id="btn-bank-quiz" ${keys.length < 4 ? 'disabled' : ''}>Quiz me on my saved words${keys.length < 4 ? ' (save 4 first)' : ''}</button>` : '<p class="sx-hint" style="color:var(--lt-tx4, #94a3b8)">Tap "Save word" on a card to build your own word bank.</p>';
             box.querySelectorAll('[data-rm]').forEach(b => b.addEventListener('click', () => { delete vocabBank[b.dataset.rm]; saveVocabBank(); renderVocabBank(); }));
             qzEl('btn-bank-quiz')?.addEventListener('click', () => { document.querySelector('#view-vocab .sx-fold')?.removeAttribute('open'); vocabQuiz(keys.map(k => ({ word: k, meaning: vocabBank[k].m, example: vocabBank[k].ex || '' }))); });
         }
@@ -4874,7 +4874,7 @@ Then a markdown table (Criterion | Band | Comment), "Strengths" (2 bullets), "Ma
                 try { stopListening(); } catch (e) {}
                 srsTouchStreak(); saveVocabBank();
                 const ok = srs.good + srs.easy, streak = srsStreak();
-                card.innerHTML = `<h3><i class="fa-solid fa-circle-check" style="color:#34d399"></i> Review finished</h3><div class="srs-big"><b>${ok}</b> of ${n} remembered</div>
+                card.innerHTML = `<h3><i class="fa-solid fa-circle-check" style="color:var(--lt-ac-emerald, #34d399)"></i> Review finished</h3><div class="srs-big"><b>${ok}</b> of ${n} remembered</div>
                     <p class="srs-p">${srs.again ? `${srs.again} word${srs.again === 1 ? '' : 's'} will come back in 10 minutes. ` : 'Every word moved up a box. '}${streak ? `🔥 ${streak}-day review streak. Come back tomorrow to keep it.` : ''}</p>
                     <button type="button" class="sx-btn sx-btn-main" id="srs-done">Done</button>`;
                 return;
@@ -5227,7 +5227,7 @@ Then a markdown table (Criterion | Band | Comment), "Strengths" (2 bullets), "Ma
             const practicable = shown.filter(m => m.type !== 'match');
             const tgt = mkTarget(), lastDrill = tgt ? mkDrillHist().filter(h => h.kind === tgt.kind && h.type === tgt.type).slice(-1)[0] : null;
             qzEl('mk-actions').innerHTML = (practicable.length ? `<button type="button" class="sx-btn sx-btn-main" id="mk-practice"><i class="fa-solid fa-bolt"></i>Practise ${Math.min(10, practicable.length)} of these</button>` : '')
-                + (tgt ? `<button type="button" class="sx-btn sx-btn-ghost" id="mk-drill" style="color:#fcd34d"><i class="fa-solid fa-wand-magic-sparkles"></i>Fix my weakest skill: ${escapeHTML(MK_TYPES[tgt.type] || tgt.type)} (${tgt.kind === 'reading' ? 'Reading' : 'Listening'})</button>` : '')
+                + (tgt ? `<button type="button" class="sx-btn sx-btn-ghost" id="mk-drill" style="color:var(--lt-ac-amber, #fcd34d)"><i class="fa-solid fa-wand-magic-sparkles"></i>Fix my weakest skill: ${escapeHTML(MK_TYPES[tgt.type] || tgt.type)} (${tgt.kind === 'reading' ? 'Reading' : 'Listening'})</button>` : '')
                 + (all.length - open.length ? `<button type="button" class="sx-btn sx-btn-ghost" id="mk-bring">Bring back ${all.length - open.length} mastered</button>` : '')
                 + (lastDrill ? `<p class="mk-hist">Your last drill on this skill: <b>${lastDrill.got} / ${lastDrill.n}</b>. New AI questions every time.</p>` : '');
             qzEl('mk-stage').innerHTML = '';
@@ -5341,7 +5341,7 @@ Then a markdown table (Criterion | Band | Comment), "Strengths" (2 bullets), "Ma
             if (aiBusyGuard()) return;
             const stage = qzEl('mk-stage'), label = MK_TYPES[t.type] || t.type, listening = t.kind === 'listening', n = t.type === 'tfng' ? 6 : 5;
             qzEl('mk-list').innerHTML = ''; qzEl('mk-actions').innerHTML = ''; qzEl('mk-filters').innerHTML = ''; const ins = qzEl('mk-insights'); if (ins) ins.innerHTML = '';
-            stage.innerHTML = '<p class="sx-hint" style="color:#fcd34d"><i class="fa-solid fa-spinner fa-spin"></i> Writing new practice questions for you...</p>';
+            stage.innerHTML = '<p class="sx-hint" style="color:var(--lt-ac-amber, #fcd34d)"><i class="fa-solid fa-spinner fa-spin"></i> Writing new practice questions for you...</p>';
             const samples = pickN(t.list, 4).map(m => `- "${String(m.q).slice(0, 160)}" | the student answered: ${m.yours} | correct: ${m.right}`).join('\n');
             const material = listening
                 ? 'a spoken monologue of 150 to 190 words (one speaker, natural spoken English, short sentences, numbers and dates written as words, no speaker labels)'
