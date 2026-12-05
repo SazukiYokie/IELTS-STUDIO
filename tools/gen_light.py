@@ -424,7 +424,7 @@ html[data-theme="light"] :is(
 html[data-theme="light"] .db-name span {{ background-image: linear-gradient(90deg, #2563eb, #0891b2, #7c3aed); }}
 html[data-theme="light"] [class~="bg-clip-text"] {{ background-image: linear-gradient(90deg, #1e293b, #2563eb, #7c3aed); }}
 html[data-theme="light"] input[type="date"]::-webkit-calendar-picker-indicator {{ filter: none; }}
-html[data-theme="light"] .db-skill .t {{ color: color-mix(in srgb, var(--c) 62%, #0f172a); }}
+html[data-theme="light"] .db-skill .t, html[data-theme="light"] .pg-chip {{ color: color-mix(in srgb, var(--c) 62%, #0f172a); }}
 {tw_block}
 """
 

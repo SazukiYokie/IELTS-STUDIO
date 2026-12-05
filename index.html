@@ -50,7 +50,7 @@
         }
     </script>
 
-    <link rel="stylesheet" href="style.css?v=20261205b">
+    <link rel="stylesheet" href="style.css?v=20261205c">
 </head>
 <body class="flex flex-col antialiased relative text-slate-100 overflow-hidden">
 
@@ -238,6 +238,11 @@
                         <div id="progress-legend"></div>
                         <div id="progress-chart" class="w-full"></div>
                         <p id="progress-hint" class="sx-hint" style="margin:.5rem 0 0"></p>
+                    </div>
+
+                    <div class="db-card" id="ws-card">
+                        <h3><i class="fa-solid fa-bullseye" style="color:var(--lt-ac-rose, #fb7185)"></i> My weak spots</h3>
+                        <div id="ws-body"></div>
                     </div>
 
                     <div class="db-card">
@@ -1544,52 +1549,109 @@ To score Band 8.0+ in Writing and Speaking, combine dependent and independent cl
             return pts.sort((a, b) => a.ts - b.ts);
         }
 
+        const progHidden = new Set();   // skills the student switched off in the chart legend
         function renderProgress() {
             const box = document.getElementById('progress-chart');
             if (!box) return;
             const legend = document.getElementById('progress-legend');
             const hint = document.getElementById('progress-hint');
-            const pts = getProgressPoints();
-            if (!pts.length) {
+            const all = getProgressPoints();
+            if (!all.length) {
                 box.innerHTML = `<div class="hx-empty">No graded tests yet. Finish a Listening, Reading, Writing or Speaking practice and your band progress will appear here.</div>`;
                 if (legend) legend.innerHTML = "";
                 if (hint) hint.textContent = "";
+                try { renderWeakSpots(); } catch (e) {}
                 return;
             }
-            const W = 640, H = 230, L = 34, R = 12, T = 12, B = 26, yMin = 4, yMax = 9;
-            const X = (i) => pts.length === 1 ? (L + (W - L - R) / 2) : L + (i * (W - L - R)) / (pts.length - 1);
-            const Y = (b) => T + (yMax - Math.min(yMax, Math.max(yMin, b))) * (H - T - B) / (yMax - yMin);
-            let svg = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto" role="img" aria-label="Band score progress chart">`;
-            for (let b = yMin; b <= yMax; b++) {
-                svg += `<line x1="${L}" x2="${W - R}" y1="${Y(b)}" y2="${Y(b)}" stroke="#334155" stroke-width="1"/><text x="${L - 6}" y="${Y(b) + 4}" text-anchor="end" font-size="11" fill="#94a3b8">${b}</text>`;
+            const pts = all.filter(p => !progHidden.has(p.module));
+            const W = 640, H = 230, L = 34, R = 12, T = 12, B = 30, yMin = 4, yMax = 9;
+            if (!pts.length) {
+                box.innerHTML = `<div class="hx-empty">All skills are switched off. Tap a skill above to show its line.</div>`;
+            } else {
+                const X = (i) => pts.length === 1 ? (L + (W - L - R) / 2) : L + (i * (W - L - R)) / (pts.length - 1);
+                const Y = (b) => T + (yMax - Math.min(yMax, Math.max(yMin, b))) * (H - T - B) / (yMax - yMin);
+                const fmt = (ts) => ts ? new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
+                let svg = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto" role="img" aria-label="Band score progress chart">`;
+                for (let b = yMin; b <= yMax; b++) {
+                    svg += `<line x1="${L}" x2="${W - R}" y1="${Y(b)}" y2="${Y(b)}" style="stroke:var(--lt-fill2, #334155)" stroke-width="1"/><text x="${L - 6}" y="${Y(b) + 4}" text-anchor="end" font-size="11" style="fill:var(--lt-tx4, #94a3b8)">${b}</text>`;
+                }
+                const target = parseFloat(currentProfile?.targetBand);
+                if (target >= yMin && target <= yMax) {
+                    svg += `<line x1="${L}" x2="${W - R}" y1="${Y(target)}" y2="${Y(target)}" style="stroke:var(--lt-ac-violet, #a78bfa)" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${W - R - 2}" y="${Y(target) - 4}" text-anchor="end" font-size="10" style="fill:var(--lt-ac-violet, #a78bfa)">Target ${target}</text>`;
+                }
+                SKILLS.forEach(sk => {
+                    const mine = pts.map((p, i) => ({ ...p, i })).filter(p => p.module === sk.k);
+                    if (!mine.length) return;
+                    if (mine.length > 1) svg += `<polyline fill="none" stroke="${sk.color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" points="${mine.map(p => `${X(p.i).toFixed(1)},${Y(p.band).toFixed(1)}`).join(' ')}"/>`;
+                    mine.forEach(p => { svg += `<circle cx="${X(p.i).toFixed(1)}" cy="${Y(p.band).toFixed(1)}" r="3.6" fill="${sk.color}"><title>${sk.label}: Band ${p.band.toFixed(1)}${p.ts ? ' (' + fmt(p.ts) + ')' : ''}</title></circle>`; });
+                });
+                const d0 = fmt(pts[0].ts), d1 = fmt(pts[pts.length - 1].ts);
+                svg += `<text x="${L}" y="${H - 8}" font-size="10" style="fill:var(--lt-tx5, #64748b)">${d0}</text><text x="${W - R}" y="${H - 8}" text-anchor="end" font-size="10" style="fill:var(--lt-tx5, #64748b)">${pts.length > 1 ? d1 : ''}</text>`;
+                svg += `<text x="${(L + W - R) / 2}" y="${H - 8}" text-anchor="middle" font-size="10" style="fill:var(--lt-tx5, #64748b)">Practice attempts, oldest to newest</text></svg>`;
+                box.innerHTML = svg;
             }
-            const target = parseFloat(currentProfile?.targetBand);
-            if (target >= yMin && target <= yMax) {
-                svg += `<line x1="${L}" x2="${W - R}" y1="${Y(target)}" y2="${Y(target)}" stroke="#a78bfa" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${W - R - 2}" y="${Y(target) - 4}" text-anchor="end" font-size="10" fill="#a78bfa">Target ${target}</text>`;
-            }
-            SKILLS.forEach(sk => {
-                const mine = pts.map((p, i) => ({ ...p, i })).filter(p => p.module === sk.k);
-                if (!mine.length) return;
-                if (mine.length > 1) svg += `<polyline fill="none" stroke="${sk.color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" points="${mine.map(p => `${X(p.i).toFixed(1)},${Y(p.band).toFixed(1)}`).join(' ')}"/>`;
-                mine.forEach(p => { svg += `<circle cx="${X(p.i).toFixed(1)}" cy="${Y(p.band).toFixed(1)}" r="3.6" fill="${sk.color}"><title>${sk.label}: Band ${p.band.toFixed(1)}</title></circle>`; });
-            });
-            svg += `<text x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle" font-size="10" fill="#64748b">Practice attempts, oldest to newest</text></svg>`;
-            box.innerHTML = svg;
 
             const avgs = SKILLS.map(sk => {
-                const m = pts.filter(p => p.module === sk.k);
-                return m.length ? { ...sk, avg: m.reduce((a, p) => a + p.band, 0) / m.length, n: m.length } : null;
+                const m = all.filter(p => p.module === sk.k);
+                return m.length ? { ...sk, avg: m.reduce((a, p) => a + p.band, 0) / m.length, n: m.length, change: m.length > 1 ? m[m.length - 1].band - m[0].band : null } : null;
             }).filter(Boolean);
-            if (legend) legend.innerHTML = avgs.map(a => `<span class="db-chip" style="border-color:${a.color}66;color:${a.color}">${a.label} &middot; avg ${a.avg.toFixed(1)}</span>`).join('');
+            if (legend) legend.innerHTML = avgs.map(a => {
+                const ch = a.change == null ? '' : Math.abs(a.change) < 0.05 ? ' &middot; steady' : ` &middot; ${a.change > 0 ? '▲' : '▼'} ${Math.abs(a.change).toFixed(1)}`;
+                return `<button type="button" class="db-chip pg-chip${progHidden.has(a.k) ? ' off' : ''}" data-prog-skill="${a.k}" aria-pressed="${!progHidden.has(a.k)}" style="--c:${a.color}">${a.label} &middot; avg ${a.avg.toFixed(1)}${ch}</button>`;
+            }).join('');
             if (hint) {
+                const target = parseFloat(currentProfile?.targetBand);
                 if (avgs.length >= 2) {
                     const low = avgs.reduce((a, b) => b.avg < a.avg ? b : a);
-                    hint.textContent = `Your lowest skill is ${low.label} (average Band ${low.avg.toFixed(1)}). Spend your next sessions there.`;
+                    hint.textContent = `Your lowest skill is ${low.label} (average Band ${low.avg.toFixed(1)}). Spend your next sessions there.` + (target > 0 && low.avg < target ? ` It is ${(target - low.avg).toFixed(1)} below your target.` : '');
                 } else {
                     hint.textContent = "Practise another skill too, and I'll show you which one needs the most work.";
                 }
             }
+            try { renderWeakSpots(); } catch (e) {}
         }
+        document.getElementById('progress-legend')?.addEventListener('click', (e) => {
+            const b = e.target.closest('[data-prog-skill]'); if (!b) return;
+            const k = b.dataset.progSkill;
+            if (progHidden.has(k)) progHidden.delete(k); else progHidden.add(k);
+            renderProgress();
+        });
+
+        // ===== Weak spots: accuracy by question type from the last Reading / Listening tests, with a one-tap drill =====
+        const WS_MIN = 5, WS_KEEP = 60;
+        function wsCollect() {
+            const tests = (userSavedTests || []).filter(t => t && (t.module === 'reading' || t.module === 'listening')).slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            const acc = {};
+            tests.forEach(t => {
+                let x = t;
+                if (!x.passages || !x.passages.length) { if (!x.questions || !x.questions.length) return; try { x = legacyToExam(t); } catch (e) { return; } }
+                let r; try { r = examCompute(x.passages, x.userAnswers || {}); } catch (e) { return; }
+                const kind = x.kind || t.module;
+                Object.keys(r.byType).forEach(type => {
+                    const key = kind + ':' + type, o = acc[key] || (acc[key] = { kind, type, ok: 0, n: 0 }), b = r.byType[type];
+                    if (o.n >= WS_KEEP) return;           // only the most recent questions count, so improvement shows
+                    o.ok += b.ok; o.n += b.n;
+                });
+            });
+            return Object.keys(acc).map(k => acc[k]).filter(o => o.n > 0 && EX_NAMES[o.type]).map(o => ({ ...o, pct: Math.round(o.ok / o.n * 100) })).sort((a, b) => a.pct - b.pct || b.n - a.n);
+        }
+        function renderWeakSpots() {
+            const box = document.getElementById('ws-body'); if (!box) return;
+            const rows = wsCollect();
+            if (!rows.length) { box.innerHTML = '<div class="hx-empty">Finish a Reading or Listening test and I will show which question types cost you marks, with a short drill for the weakest one.</div>'; return; }
+            const nm = (o) => `${EX_NAMES[o.type]}<small>${o.kind === 'listening' ? 'Listening' : 'Reading'} &middot; ${o.ok}/${o.n} right</small>`;
+            const weak = rows.find(o => o.n >= WS_MIN && o.pct < 85);
+            const head = weak
+                ? `<p class="sx-hint" style="margin:0 0 .5rem">Your weakest type is <b>${EX_NAMES[weak.type]}</b> in ${weak.kind === 'listening' ? 'Listening' : 'Reading'} (${weak.pct}% right). A short drill of only that type is the quickest way to improve it.</p>`
+                : `<p class="sx-hint" style="margin:0 0 .5rem">${rows.some(o => o.n >= WS_MIN) ? 'Nice: every question type is above 85%. Keep practising full tests.' : 'Do a few more tests and I will pick out your weakest question type.'}</p>`;
+            box.innerHTML = head + rows.map(o => `<div class="ws-row"><div class="ws-name">${nm(o)}</div><div class="ws-bar" title="${o.pct}%"><i class="${o.pct >= 75 ? '' : o.pct >= 50 ? 'mid' : 'low'}" style="width:${Math.max(3, o.pct)}%"></i></div><b class="ws-pct">${o.pct}%</b>${o.n >= WS_MIN ? `<button type="button" class="ws-go${weak && weak === o ? ' hot' : ''}" data-ws-drill="${o.kind}:${o.type}">Drill</button>` : '<span class="ws-go-off">needs ' + (WS_MIN - o.n) + ' more</span>'}</div>`).join('');
+        }
+        document.getElementById('ws-body')?.addEventListener('click', (e) => {
+            const b = e.target.closest('[data-ws-drill]'); if (!b) return;
+            const [kind, type] = b.dataset.wsDrill.split(':');
+            if (aiBusyGuard()) return;
+            openExam(kind, 'part', 0, type);
+        });
 
         // ===== Install as an app (PWA): the button in Profile =====
         const insEl = (id) => document.getElementById(id);
@@ -2469,7 +2531,15 @@ Return ONLY valid JSON in this shape:
             return null;
         }
 
-        function examConfig(kind, mode, idx) {
+        // A drill is one short exam made of a single question type (the one the student gets wrong most often)
+        const DRILL_N = { tfng: 8, match: 5, mcq: 6, gap: 6 };
+        function examConfig(kind, mode, idx, drill) {
+            if (drill) {
+                const n = DRILL_N[drill] || 6;
+                if (kind === 'reading') { const i = Math.floor(Math.random() * 3); return { slots: [{ plan: { [drill]: n }, level: MOCK_LEVELS[i], title: `Passage ${i + 1}`, n: i + 1 }], seconds: 840 }; }
+                const i = drill === 'gap' ? 0 : 1 + Math.floor(Math.random() * 2);
+                return { slots: [{ plan: { [drill]: n }, sec: LISTEN_SECTIONS[i], title: `Section ${i + 1}`, n: i + 1 }], seconds: 600 };
+            }
             if (kind === 'reading') {
                 const ids = mode === 'full' ? [0, 1, 2] : [idx];
                 return { slots: ids.map(i => ({ plan: examOne(READING_PLAN_SETS[i]), level: MOCK_LEVELS[i], title: `Passage ${i + 1}`, n: i + 1 })), seconds: mode === 'full' ? 3600 : 1200 };
@@ -2507,21 +2577,21 @@ Return ONLY valid JSON in this shape:
 
         function renderExamIntro(errMsg = "") {
             const m = exam, L = m.kind === 'listening', full = m.mode === 'full';
-            exEl('exam-title').textContent = `${full ? 'Full ' : ''}${L ? 'Listening' : 'Reading'} ${full ? 'Test' : 'Practice'}`;
+            exEl('exam-title').textContent = m.drill ? `${L ? 'Listening' : 'Reading'} drill` : `${full ? 'Full ' : ''}${L ? 'Listening' : 'Reading'} ${full ? 'Test' : 'Practice'}`;
             const slots = m.cfg.slots;
             const nQ = slots.reduce((a, sl) => a + Object.values(sl.plan).reduce((x, y) => x + y, 0), 0);
             const mins = Math.round(m.seconds / 60);
             const unit = L ? 'Sections' : 'Passages';
-            const points = L
+            const points = m.drill ? [['fa-bullseye', `Only ${EX_NAMES[m.drill]} questions, your weakest type right now.`], [L ? 'fa-headphones' : 'fa-book-open', L ? 'One short recording, read aloud by an AI voice.' : 'One short academic passage, written fresh for you.'], ['fa-clock', `${mins} minutes. This drill does not change your band or points.`]] : L
                 ? (full ? [['fa-headphones', 'Four recordings, from an everyday chat to a university lecture.'], ['fa-pen', 'Fill in forms and notes, and choose answers. Write numbers as digits.'], ['fa-clock', '30 minutes of audio, then 10 minutes to check your answers.']]
                         : [['fa-headphones', `Section ${slots[0].n} of the Listening test, read aloud by AI voices.`], ['fa-pen', 'Answer while you listen, as in the real exam.'], ['fa-clock', `${mins} minutes in total.`]])
                 : (full ? [['fa-book-open', 'Three passages that get harder, from passage 1 to passage 3.'], ['fa-list-check', 'True / False / Not Given, matching, multiple choice and gap fill.'], ['fa-clock', '60 minutes, with no extra time to copy answers.']]
                         : [['fa-book-open', 'One academic passage, written fresh for you.'], ['fa-list-check', 'The same mix of question types as the real test.'], ['fa-clock', `${mins} minutes.`]]);
             const have = m.parts.length;
-            const btn = have ? 'Continue preparing' : errMsg ? 'Try again' : 'Start the test';
+            const btn = have ? 'Continue preparing' : errMsg ? 'Try again' : m.drill ? 'Start the drill' : 'Start the test';
             examBody(`<div class="ex-center"><div class="ex-card">
                 <div class="ex-hero"><div class="ex-hero-ic"><i class="fa-solid ${L ? 'fa-headphones' : 'fa-book-open'}"></i></div>
-                    <div><div class="ex-hero-eyebrow">IELTS ${L ? '' : 'Academic '}${L ? 'Listening' : 'Reading'}</div><div class="ex-hero-t">${full ? 'Full practice test' : 'Practice ' + (L ? 'section' : 'passage')}</div></div></div>
+                    <div><div class="ex-hero-eyebrow">IELTS ${L ? '' : 'Academic '}${L ? 'Listening' : 'Reading'}</div><div class="ex-hero-t">${m.drill ? 'Drill: ' + EX_NAMES[m.drill] : full ? 'Full practice test' : 'Practice ' + (L ? 'section' : 'passage')}</div></div></div>
                 <div class="ex-stats"><div class="ex-stat"><b>${slots.length}</b><span>${unit}</span></div><div class="ex-stat"><b>${nQ}</b><span>Questions</span></div><div class="ex-stat"><b>${mins}</b><span>Minutes</span></div></div>
                 <ul class="ex-points">${points.map(([ic, t]) => `<li><i class="fa-solid ${ic}"></i><span>${escapeHTML(t)}</span></li>`).join('')}</ul>
                 ${L ? `<label class="ex-toggle"><input type="checkbox" id="ex-strict"><span class="trk"></span><span><span class="tt">Real exam conditions</span><br><span class="ts">20 seconds to read, then it plays once: no pause, no replay. Leave it off while you practise.</span></span></label>` : ''}
@@ -2659,10 +2729,10 @@ Return ONLY valid JSON in this shape:
             if (L) lpAttach(p);
         }
 
-        function openExam(kind, mode, idx = 0) {
+        function openExam(kind, mode, idx = 0, drill = null) {
             if (exam) closeExam(true);
-            const cfg = examConfig(kind, mode, idx);
-            exam = { kind, mode, idx, cfg, seconds: cfg.seconds, phase: 'intro', parts: [], answers: {}, tab: 0, pane: 'text', endAt: 0, timer: null, cancelled: false, strict: false, played: {} };
+            const cfg = examConfig(kind, mode, idx, drill);
+            exam = { kind, mode, idx, drill, cfg, seconds: cfg.seconds, phase: 'intro', parts: [], answers: {}, tab: 0, pane: 'text', endAt: 0, timer: null, cancelled: false, strict: false, played: {} };
             try { examPlanTopics(exam); } catch (e) {}
             exEl('exam-overlay')?.classList.remove('hide');
             examChrome('intro');
@@ -2771,16 +2841,18 @@ Return ONLY valid JSON in this shape:
             const nm = m.kind === 'listening' ? 'Listening' : 'Reading';
             const result = {
                 module: m.kind, kind: m.kind, mode: m.mode, isMock: true,
-                title: m.mode === 'full' ? `Full ${nm} Test (${today})` : `${nm} practice: ${m.parts[0].title}`.slice(0, 100),
+                title: m.drill ? `${nm} drill (${EX_NAMES[m.drill]}): ${m.parts[0].title}`.slice(0, 100) : m.mode === 'full' ? `Full ${nm} Test (${today})` : `${nm} practice: ${m.parts[0].title}`.slice(0, 100),
                 passages: m.parts, userAnswers: m.answers, rawScore: r.raw, total: r.total, band,
                 scoreLabel: `${r.raw}/${r.total} (Band ${band.toFixed(1)})`, gradedDateStr: today
             };
+            if (m.drill) { result.drill = m.drill; result.band = null; result.scoreLabel = `${r.raw}/${r.total} correct`; }
             renderExam(true);
             if (auto) showToast("Time's up! Your test was submitted automatically.", "info");
             const saved = await saveTestToAccount(result);
             if (saved) {
-                await recordResult({ module: m.kind, band, score: r.raw, total: r.total, title: saved.title, testId: saved.id });
-                showToast(`Result saved: ${saved.scoreLabel}`, "success");
+                if (!m.drill) await recordResult({ module: m.kind, band, score: r.raw, total: r.total, title: saved.title, testId: saved.id });
+                else { try { studyMark('drill'); } catch (e) {} renderWeakSpots(); }
+                showToast(`${m.drill ? 'Drill' : 'Result'} saved: ${saved.scoreLabel}`, "success");
             }
         }
 
@@ -3316,11 +3388,11 @@ Return ONLY valid JSON in this shape:
             const top = Math.ceil(max / step) * step;
             const Y = v => T + (top - v) * (H - T - B) / top;
             let svg = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto" role="img" aria-label="${escapeHTML(ch.title)}">`;
-            for (let v = 0; v <= top; v += step) svg += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#475569" stroke-width="1"/><text x="${L - 5}" y="${Y(v) + 4}" text-anchor="end" font-size="10" fill="#cbd5e1">${v}</text>`;
+            for (let v = 0; v <= top; v += step) svg += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--lt-track, #475569)" stroke-width="1"/><text x="${L - 5}" y="${Y(v) + 4}" text-anchor="end" font-size="10" style="fill:var(--lt-tx3, #cbd5e1)">${v}</text>`;
             const n = ch.labels.length, plotW = W - L - R;
             if (ch.type === 'line') {
                 const X = i => L + (n === 1 ? plotW / 2 : (i * plotW) / (n - 1));
-                ch.labels.forEach((l, i) => { svg += `<text x="${X(i)}" y="${H - 14}" text-anchor="middle" font-size="10" fill="#cbd5e1">${escapeHTML(l)}</text>`; });
+                ch.labels.forEach((l, i) => { svg += `<text x="${X(i)}" y="${H - 14}" text-anchor="middle" font-size="10" style="fill:var(--lt-tx3, #cbd5e1)">${escapeHTML(l)}</text>`; });
                 ch.series.forEach((s, k) => {
                     svg += `<polyline fill="none" stroke="${colors[k % 5]}" stroke-width="2.4" stroke-linejoin="round" points="${s.values.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ')}"/>`;
                     s.values.forEach((v, i) => { svg += `<circle cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="3" fill="${colors[k % 5]}"/>`; });
@@ -3329,11 +3401,11 @@ Return ONLY valid JSON in this shape:
                 const groupW = plotW / n, bw = Math.min(36, (groupW * 0.8) / ch.series.length);
                 ch.labels.forEach((l, i) => {
                     const gx = L + i * groupW + (groupW - bw * ch.series.length) / 2;
-                    svg += `<text x="${L + i * groupW + groupW / 2}" y="${H - 14}" text-anchor="middle" font-size="10" fill="#cbd5e1">${escapeHTML(l)}</text>`;
+                    svg += `<text x="${L + i * groupW + groupW / 2}" y="${H - 14}" text-anchor="middle" font-size="10" style="fill:var(--lt-tx3, #cbd5e1)">${escapeHTML(l)}</text>`;
                     ch.series.forEach((s, k) => { svg += `<rect x="${(gx + k * bw).toFixed(1)}" y="${Y(s.values[i]).toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${(H - B - Y(s.values[i])).toFixed(1)}" fill="${colors[k % 5]}"/>`; });
                 });
             }
-            svg += `<line x1="${L}" x2="${W - R}" y1="${Y(0)}" y2="${Y(0)}" stroke="#94a3b8"/></svg>`;
+            svg += `<line x1="${L}" x2="${W - R}" y1="${Y(0)}" y2="${Y(0)}" style="stroke:var(--lt-mute, #94a3b8)"/></svg>`;
             const legend = `<div class="sx-legend">${ch.series.map((sr, k) => `<span><span class="sx-dot" style="background:${colors[k % 5]}"></span>${escapeHTML(sr.name)}</span>`).join('')}</div>`;
             return title + svg + legend;
         }
