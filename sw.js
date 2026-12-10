@@ -10,27 +10,36 @@ const OWN = `ielts-own-${VERSION}`, LIBS = `ielts-libs-${VERSION}`;
 const CDN_HOSTS = ['cdn.tailwindcss.com', 'cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com', 'www.gstatic.com'];
 const SLOW_MS = 3500;
 
-// Save the page and everything it needs, so the very next visit can work offline
+// Save the page and everything it needs, so the very next visit can work offline. Returns how many files are saved.
+async function precache() {
+  const own = await caches.open(OWN), libs = await caches.open(LIBS);
+  const save = async (cache, url, mode) => {
+    try { const res = await fetch(new Request(url, { cache: 'reload', mode })); if (res && (res.ok || res.type === 'opaque')) await cache.put(url, res); } catch (e) { /* best effort */ }
+  };
+  await Promise.all(['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'].map(u => save(own, u, 'same-origin')));
+  try {
+    const html = await (await fetch('index.html', { cache: 'reload' })).text();
+    await own.put('index.html', new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
+    const urls = new Set();
+    for (const m of html.matchAll(/(?:src|href)="([^"#]+)"|from "([^"]+)"/g)) urls.add(m[1] || m[2]);
+    await Promise.all([...urls].map(async (u) => {
+      let abs; try { abs = new URL(u, self.registration.scope); } catch (e) { return; }
+      if (abs.origin === self.location.origin) { if (/\.(css|js|png|webmanifest)$/.test(abs.pathname)) await save(own, abs.href, 'same-origin'); }
+      else if (CDN_HOSTS.includes(abs.hostname)) await save(libs, abs.href, /gstatic\.com\/firebasejs/.test(abs.href) ? 'cors' : 'no-cors');
+    }));
+  } catch (e) { /* offline during install: the next visit will fill the cache */ }
+  return (await own.keys()).length + (await libs.keys()).length;
+}
+
 self.addEventListener('install', (event) => {
-  event.waitUntil((async () => {
-    const own = await caches.open(OWN), libs = await caches.open(LIBS);
-    const save = async (cache, url, mode) => {
-      try { const res = await fetch(new Request(url, { cache: 'reload', mode })); if (res && (res.ok || res.type === 'opaque')) await cache.put(url, res); } catch (e) { /* best effort */ }
-    };
-    await Promise.all(['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'].map(u => save(own, u, 'same-origin')));
-    try {
-      const html = await (await fetch('index.html', { cache: 'reload' })).text();
-      await own.put('index.html', new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
-      const urls = new Set();
-      for (const m of html.matchAll(/(?:src|href)="([^"#]+)"|from "([^"]+)"/g)) urls.add(m[1] || m[2]);
-      await Promise.all([...urls].map(async (u) => {
-        let abs; try { abs = new URL(u, self.registration.scope); } catch (e) { return; }
-        if (abs.origin === self.location.origin) { if (/\.(css|js|png|webmanifest)$/.test(abs.pathname)) await save(own, abs.href, 'same-origin'); }
-        else if (CDN_HOSTS.includes(abs.hostname)) await save(libs, abs.href, /gstatic\.com\/firebasejs/.test(abs.href) ? 'cors' : 'no-cors');
-      }));
-    } catch (e) { /* offline during install: the next visit will fill the cache */ }
-    self.skipWaiting();
-  })());
+  event.waitUntil(precache().then(() => self.skipWaiting(), () => self.skipWaiting()));
+});
+
+// The page asks for a fresh copy of everything ("Save app files now" in Profile)
+self.addEventListener('message', (event) => {
+  if (event.data !== 'precache') return;
+  const src = event.source;
+  event.waitUntil(precache().then(n => { if (src) src.postMessage({ type: 'precached', n }); }, () => { if (src) src.postMessage({ type: 'precached', n: 0 }); }));
 });
 
 self.addEventListener('activate', (event) => {

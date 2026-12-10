@@ -831,6 +831,13 @@ html[data-theme="light"] .theme-btn { color: #d97706; }
 .p2-notes { min-height: 4.2rem; margin-bottom: 0.6rem; text-align: left; }
 .p2-card[data-phase="done"] .p2-notes { display: none; }
 
+/* ---- Offline card + bar button ---- */
+.off-list { list-style: none; margin: 0.1rem 0 0.5rem; padding: 0; display: grid; gap: 0.35rem; font-size: 0.82rem; color: var(--lt-tx3, #cbd5e1); }
+.off-list li.ok { color: var(--lt-tx2, #e2e8f0); }
+.off-list li.ok::first-letter { color: #34d399; font-weight: 800; }
+.off-list li.no { color: var(--lt-tx4, #94a3b8); }
+.offline-bar button { margin-left: 0.4rem; background: rgba(var(--lt-ink, 255,255,255), 0.16); color: inherit; border: 1px solid rgba(var(--lt-ink, 255,255,255), 0.35); border-radius: 0.5rem; padding: 0.1rem 0.55rem; font-weight: var(--lt-fw700, 700); font-size: inherit; cursor: pointer; font-family: inherit; }
+
 /* ---- Weak spots card ---- */
 .ws-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.42rem 0; font-size: 0.8rem; }
 .ws-name { flex: 0 0 9.2rem; min-width: 0; color: var(--lt-tx2, #e2e8f0); font-weight: var(--lt-fw700, 700); line-height: 1.25; }
@@ -1066,6 +1073,7 @@ html[data-theme="light"] :is(
     .p2-bar i,
     .p2-card[data-phase="talk"] .p2-bar i,
     .p2-card[data-phase="done"] .p2-bar i,
+    .offline-bar button,
     .ws-bar i,
     .ws-bar i.mid,
     .ws-bar i.low,

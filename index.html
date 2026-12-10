@@ -50,7 +50,7 @@
         }
     </script>
 
-    <link rel="stylesheet" href="style.css?v=20261205d">
+    <link rel="stylesheet" href="style.css?v=20261210a">
 </head>
 <body class="flex flex-col antialiased relative text-slate-100 overflow-hidden">
 
@@ -695,6 +695,12 @@
                         <button type="button" id="btn-install" class="sx-btn sx-btn-main"><i class="fa-solid fa-download"></i>Install app</button>
                         <div id="install-help" class="ins-help hide" role="region" aria-label="How to install"></div>
                     </div>
+                    <div class="sx-card" id="offline-card">
+                        <h3><i class="fa-solid fa-plane" style="color:var(--lt-ac-cyan, #22d3ee)"></i> Works offline</h3>
+                        <ul class="off-list" id="offline-list"></ul>
+                        <div class="sx-row"><button type="button" id="btn-offline-save" class="sx-btn sx-btn-ghost"><i class="fa-solid fa-cloud-arrow-down"></i>Save app files now</button><button type="button" id="btn-offline-open" class="sx-btn sx-btn-ghost"><i class="fa-solid fa-folder-open"></i>Open saved tests</button></div>
+                        <p class="sx-hint" id="offline-note" style="margin:0"></p>
+                    </div>
                     <div class="sx-card" id="theme-card">
                         <h3><i class="fa-solid fa-circle-half-stroke" style="color:var(--lt-ac-violet, #a78bfa)"></i> Appearance</h3>
                         <div class="th-seg" role="group" aria-label="Colour theme"><button type="button" data-theme-set="dark" aria-pressed="true"><i class="fa-solid fa-moon"></i> Dark</button><button type="button" data-theme-set="light" aria-pressed="false"><i class="fa-solid fa-sun"></i> Light</button><button type="button" data-theme-set="auto" aria-pressed="false"><i class="fa-solid fa-wand-magic-sparkles"></i> Auto</button></div>
@@ -743,7 +749,7 @@
         <div class="cm-box"><h3 id="cm-title">Delete?</h3><p id="cm-msg"></p>
             <div class="cm-row"><button type="button" id="cm-cancel" class="sx-btn sx-btn-ghost">Cancel</button><button type="button" id="cm-ok" class="sx-btn sx-btn-danger"><i class="fa-solid fa-trash"></i>Delete</button></div></div>
     </div>
-    <div id="offline-bar" class="offline-bar hide" role="status"><i class="fa-solid fa-wifi"></i> You are offline. Saved tests, notes and reports still open. The AI and new tests need internet.</div>
+    <div id="offline-bar" class="offline-bar hide" role="status"><i class="fa-solid fa-wifi"></i> You are offline. Saved tests, notes and reports still open. The AI and new tests need internet. <button type="button" id="offline-go">Open saved tests</button></div>
 
     <script>
         // Offline bar + service worker (sw.js): a plain script so it still runs if the main app script can't load
@@ -1663,6 +1669,52 @@ To score Band 8.0+ in Writing and Speaking, combine dependent and independent cl
             openExam(kind, 'part', 0, type);
         });
 
+        // ===== Offline: what is saved on this phone, and a button to save the app files again =====
+        async function offlineStatus() {
+            const o = { sw: false, files: 0, libs: 0 };
+            try { const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); o.sw = !!(reg && reg.active); } catch (e) {}
+            try {
+                if (window.caches) {
+                    for (const k of await caches.keys()) {
+                        if (k.startsWith('ielts-own-')) o.files = (await (await caches.open(k)).keys()).length;
+                        else if (k.startsWith('ielts-libs-')) o.libs = (await (await caches.open(k)).keys()).length;
+                    }
+                }
+            } catch (e) {}
+            return o;
+        }
+        async function renderOffline() {
+            const ul = document.getElementById('offline-list'); if (!ul) return;
+            const s = await offlineStatus();
+            const ready = s.sw && s.files >= 4 && s.libs >= 3;
+            const li = (ok, t) => `<li class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '•'} ${t}</li>`;
+            const tests = (userSavedTests || []).length, results = (userResults || []).length;
+            ul.innerHTML = li(ready, ready ? `The app is saved on this phone (${s.files + s.libs} files). It opens without internet.` : 'The app files are not saved yet. Open the app once with internet, then tap Save app files now.')
+                + li(tests + results > 0, `${tests} saved test${tests === 1 ? '' : 's'} and ${results} result${results === 1 ? '' : 's'} open offline, and you can redo any saved test.`)
+                + li(false, 'New AI tests, marking, the AI Tutor and voice need internet.');
+            const n = document.getElementById('offline-note');
+            if (n) n.textContent = navigator.onLine === false ? 'You are offline right now.' : (s.sw ? '' : 'Tip: this works best when the app is installed or opened from the same link every time.');
+        }
+        async function saveOffline() {
+            const btn = document.getElementById('btn-offline-save'); if (btn) btn.disabled = true;
+            try {
+                if (navigator.onLine === false) { showToast("You need internet to save the app files. Try again when you are online.", "info"); return; }
+                const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+                if (!reg || !reg.active) { showToast("The offline helper is not running yet. Reload the page once and try again.", "info"); return; }
+                const done = new Promise(res => { const h = (e) => { if (e.data && e.data.type === 'precached') { navigator.serviceWorker.removeEventListener('message', h); res(e.data.n); } }; navigator.serviceWorker.addEventListener('message', h); setTimeout(() => res(null), 20000); });
+                reg.active.postMessage('precache');
+                const n = await done;
+                showToast(n == null ? "Still saving in the background. Check again in a moment." : `Saved ${n} files. The app now opens without internet.`, n == null ? "info" : "success");
+            } catch (e) { showToast("Couldn't save the app files this time.", "error"); }
+            finally { if (btn) btn.disabled = false; renderOffline(); }
+        }
+        document.getElementById('btn-offline-save')?.addEventListener('click', saveOffline);
+        const openSavedTests = () => document.querySelector('.nav-btn[data-target="history"]')?.click();
+        document.getElementById('btn-offline-open')?.addEventListener('click', openSavedTests);
+        document.getElementById('offline-go')?.addEventListener('click', openSavedTests);
+        window.addEventListener('online', () => { try { renderOffline(); } catch (e) {} });
+        window.addEventListener('offline', () => { try { renderOffline(); } catch (e) {} });
+
         // ===== Install as an app (PWA): the button in Profile =====
         const insEl = (id) => document.getElementById(id);
         const insStandalone = () => { try { return !!(window.matchMedia && ['standalone', 'window-controls-overlay', 'minimal-ui'].some(m => matchMedia(`(display-mode: ${m})`).matches)) || navigator.standalone === true; } catch (e) { return false; } };
@@ -1861,6 +1913,7 @@ To score Band 8.0+ in Writing and Speaking, combine dependent and independent cl
                 document.getElementById(`view-${btn.getAttribute('data-target')}`)?.classList.remove('hide');
                 document.getElementById('main-scroll-area')?.scrollTo({ top: 0, behavior: 'smooth' });
                 if (!wideLayout.matches) closeMenu();
+                if (btn.getAttribute('data-target') === 'settings') { try { renderOffline(); } catch (e) {} }
             });
         });
 
