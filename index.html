@@ -50,7 +50,7 @@
         }
     </script>
 
-    <link rel="stylesheet" href="style.css?v=20261210a">
+    <link rel="stylesheet" href="style.css?v=20261210c">
 </head>
 <body class="flex flex-col antialiased relative text-slate-100 overflow-hidden">
 
@@ -749,6 +749,19 @@
         <div class="cm-box"><h3 id="cm-title">Delete?</h3><p id="cm-msg"></p>
             <div class="cm-row"><button type="button" id="cm-cancel" class="sx-btn sx-btn-ghost">Cancel</button><button type="button" id="cm-ok" class="sx-btn sx-btn-danger"><i class="fa-solid fa-trash"></i>Delete</button></div></div>
     </div>
+    <div id="ai-reader" class="ar hide" role="dialog" aria-modal="true" aria-labelledby="ar-title">
+        <div class="ar-bar">
+            <button type="button" id="ar-close" class="ar-btn" aria-label="Close"><i class="fa-solid fa-arrow-left"></i> Back</button>
+            <div id="ar-title" class="ar-title">Tutor answer</div>
+            <button type="button" id="ar-smaller" class="ar-btn ar-sq" aria-label="Smaller text">A-</button>
+            <button type="button" id="ar-bigger" class="ar-btn ar-sq" aria-label="Bigger text">A+</button>
+        </div>
+        <div id="ar-body" class="ar-body"><article id="ar-sheet" class="ar-sheet ai-prose"></article></div>
+        <div class="ar-foot">
+            <button type="button" id="ar-copy" class="ar-btn"><i class="fa-regular fa-copy"></i> Copy</button>
+            <button type="button" id="ar-pdf" class="ar-btn hot"><i class="fa-solid fa-file-pdf"></i> Save as PDF</button>
+        </div>
+    </div>
     <div id="offline-bar" class="offline-bar hide" role="status"><i class="fa-solid fa-wifi"></i> You are offline. Saved tests, notes and reports still open. The AI and new tests need internet. <button type="button" id="offline-go">Open saved tests</button></div>
 
     <script>
@@ -1358,7 +1371,7 @@ To score Band 8.0+ in Writing and Speaking, combine dependent and independent cl
             val('set-band', '7.5');
             txt('word-count', '0 / 250 words'); txt('speaking-timer', '00:00'); txt('writing-timer', '40:00');
             html('leaderboard-body', '');
-            html('ai-chat-box', ''); chatHistory = [];
+            html('ai-chat-box', ''); chatHistory = []; try { for (const k of Object.keys(arStore)) delete arStore[k]; arClose(); } catch (e) {}
             html('writing-prompt-box', '<div class="sx-empty"><b>Pick a task to begin</b><span>You get an exam-style question, a timer and AI marking on the 4 official IELTS criteria.</span></div>');
             document.querySelectorAll('.sx-pick').forEach(b => b.classList.remove('on')); document.querySelectorAll('#view-writing .sx-meter i').forEach(m => { m.style.width = '0'; }); document.querySelectorAll('#view-writing .sx-count').forEach(c => c.classList.remove('ok'));
             html('speaking-cue-card', '<div class="sx-empty"><b>Start a full Speaking test</b><span>Press <em>New test</em> for a Part 1 interview, a Part 2 cue card and Part 3 discussion questions.</span></div>'); hide('speaking-part-tabs');
@@ -2032,7 +2045,8 @@ To score Band 8.0+ in Writing and Speaking, combine dependent and independent cl
             const c = String(raw).replace(/^```(?:markdown|html)?\s*/i, '').replace(/```$/i, '').trim();
             const html = window.marked?.parse ? window.marked.parse(c) : c.replace(/\n/g, '<br>');
             // wide tables scroll sideways inside their own box instead of squashing every column
-            return html.replace(/<table/g, '<div class="table-scroll"><table').replace(/<\/table>/g, '</table></div>');
+            // the text comes from an AI (which can echo whatever a message or pasted file told it), so strip scripts and event handlers before anything is shown
+            return arSafeHTML(html).replace(/<table/g, '<div class="table-scroll"><table').replace(/<\/table>/g, '</table></div>');
         }
 
         // --- AI TUTOR CHAT ---
@@ -2104,6 +2118,7 @@ To score Band 8.0+ in Writing and Speaking, combine dependent and independent cl
         });
 
         let chatHistory = [];
+        const arStore = {};   // the tutor answers of this chat (markdown + the question), for the reader and the PDF
         async function sendChat(customMsg) {
             const inputEl = document.getElementById('ai-input');
             const chatBox = document.getElementById('ai-chat-box');
@@ -2128,18 +2143,22 @@ To score Band 8.0+ in Writing and Speaking, combine dependent and independent cl
             chatBox.scrollTop = chatBox.scrollHeight;
 
             const fullPrompt = fileContext ? `Document Excerpt:\n"""${fileContext}"""\n\nStudent Request: ${msg}` : msg;
-            const sys = "You are a friendly, expert IELTS tutor (Band 9). Give clear, practical answers formatted in Markdown. Keep answers focused; use short tables only when comparing items.";
+            const wantsPdf = /\bpdf\b|printable|printout|print it/i.test(msg);
+            const sys = "You are a friendly, expert IELTS tutor (Band 9). Give clear, practical answers formatted in Markdown. Keep answers focused; use short tables only when comparing items. This app already has Open and Save as PDF buttons under every answer you write. If the student asks for a PDF, notes, a handout or something to print or share, just write that content as clean Markdown (a title, short sections, tables where useful) and add one short line: Tap PDF under this answer to save it. Never explain other tools or methods for making a PDF.";
             const visionSys = sys + " The student attached one or more photos. First read every word in them carefully, then answer. If it is handwritten or typed IELTS writing: estimate the band for Task Response, Coherence, Vocabulary and Grammar, quote the mistakes and fix them. If it is a Task 1 chart, table or map: list the key features and give a model overview. If it is a reading, listening or grammar question: give the answer and explain why. If a word is unreadable, say so instead of guessing.";
             const aiReply = pics.length
                 ? await askIELTSVision(fullPrompt, pics, visionSys, { history: chatHistory.slice(-6), maxTokens: 1800 })
-                : await askIELTSAI(fullPrompt, sys, false, { history: chatHistory.slice(-6), maxTokens: 1800 });
+                : await askIELTSAI(fullPrompt, sys, false, { history: chatHistory.slice(-6), maxTokens: wantsPdf ? 3200 : 1800 });
             if (aiReply) { chatHistory.push({ role: 'user', content: (pics.length ? '[sent ' + pics.length + ' photo' + (pics.length > 1 ? 's' : '') + '] ' : '') + msg.slice(0, 1500) }, { role: 'assistant', content: aiReply.slice(0, 2500) }); chatHistory = chatHistory.slice(-8); }
             if (aiReply) { try { studyMark('tutor'); } catch (e) {} }
             const reply = aiReply || ("⚠ " + aiProblemText() + " Please send your message again.");
             document.getElementById(loadId)?.remove();
 
-            chatBox.innerHTML += `<div class="ai-msg"><div class="ai-av"><i class="fa-solid fa-robot"></i></div><div class="ai-bub ai-prose">${formatAIMarkdown(reply || "Please try again.")}${aiReply ? '<button type="button" class="ai-listen" data-ai-listen="1"><i class="fa-solid fa-volume-high"></i> Listen</button>' : ''}</div></div>`;
+            const aid = 'am' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+            if (aiReply) arStore[aid] = { md: reply, ask: msg.slice(0, 300) };
+            chatBox.innerHTML += `<div class="ai-msg"${aiReply ? ` data-aid="${aid}"` : ''}><div class="ai-av"><i class="fa-solid fa-robot"></i></div><div class="ai-bub ai-prose">${formatAIMarkdown(reply || "Please try again.")}${aiReply ? AI_ACTS : ''}</div></div>`;
             chatBox.scrollTop = chatBox.scrollHeight;
+            if (aiReply && wantsPdf && chatBox.getClientRects().length > 0) { try { arOpen(aid, true); showToast("Your answer is ready. Tap <b>Save as PDF</b> below.", "success"); } catch (e) {} }
             if (aiReply && document.getElementById('ai-speak-auto')?.checked && chatBox.getClientRects().length > 0) {   // only while you are on this page
                 const lb = [...chatBox.querySelectorAll('.ai-listen')].pop();
                 if (lb) { try { aiListenToggle(lb); } catch (e) {} }
@@ -2149,7 +2168,7 @@ To score Band 8.0+ in Writing and Speaking, combine dependent and independent cl
         document.getElementById('ai-send-btn')?.addEventListener('click', () => sendChat());
         document.getElementById('ai-input')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); sendChat(); } });
         document.querySelectorAll('.ai-quick-btn').forEach(b => b.addEventListener('click', () => sendChat(b.getAttribute('data-prompt'))));
-        document.getElementById('btn-clear-chat')?.addEventListener('click', () => { document.getElementById('ai-chat-box').innerHTML = ''; chatHistory = []; });
+        document.getElementById('btn-clear-chat')?.addEventListener('click', () => { document.getElementById('ai-chat-box').innerHTML = ''; chatHistory = []; for (const k of Object.keys(arStore)) delete arStore[k]; arClose(); });
 
         // ===== AI Tutor microphone: speak instead of typing. Whisper turns the voice into text, it lands in the box, you press Send =====
         const TM_PROMPT = 'IELTS, band score, Task 1, Task 2, writing, speaking, vocabulary, grammar, collocation.';
@@ -2290,7 +2309,7 @@ To score Band 8.0+ in Writing and Speaking, combine dependent and independent cl
         function aiListenToggle(b) {
             if (b.classList.contains('playing')) { aiListenStop(); return; }
             const clone = b.closest('.ai-bub').cloneNode(true);
-            clone.querySelectorAll('.ai-listen, table, pre, code').forEach(x => x.remove());
+            clone.querySelectorAll('.ai-acts, .ai-listen, table, pre, code').forEach(x => x.remove());
             let txt = clone.textContent.replace(/\s+/g, ' ').trim();
             if (txt.length > 700) { const cut = txt.slice(0, 700), at = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('? '), cut.lastIndexOf('! ')); txt = at > 250 ? cut.slice(0, at + 1) : cut; }
             if (!txt) return;
@@ -2299,6 +2318,92 @@ To score Band 8.0+ in Writing and Speaking, combine dependent and independent cl
             playListening(txt, 1, () => { b.classList.remove('playing'); b.innerHTML = AI_LISTEN_LABEL; });
         }
         document.getElementById('ai-chat-box')?.addEventListener('click', (e) => { const b = e.target.closest('[data-ai-listen]'); if (b) aiListenToggle(b); });
+
+        // ===== Reader: one tutor answer full screen (easy to read), with Copy and Save as PDF =====
+        const AI_ACTS = '<div class="ai-acts"><button type="button" class="ai-listen" data-ai-listen="1"><i class="fa-solid fa-volume-high"></i> Listen</button><button type="button" class="ai-act" data-ai-open="1"><i class="fa-solid fa-expand"></i> Open</button><button type="button" class="ai-act" data-ai-pdf="1"><i class="fa-solid fa-file-pdf"></i> PDF</button><button type="button" class="ai-act" data-ai-copy="1"><i class="fa-regular fa-copy"></i> Copy</button></div>';
+        const AR_SIZES = [0.92, 1.02, 1.14, 1.28, 1.45, 1.65];
+        let arSize = 2, arCur = null;
+        try { const v = parseInt(localStorage.getItem('IELTS_AR_FS'), 10); if (v >= 0 && v < AR_SIZES.length) arSize = v; } catch (e) {}
+        function arSafeHTML(html) {   // the answer is written by an AI: drop scripts, frames, forms and event handlers before showing or printing it
+            const t = document.createElement('template'); t.innerHTML = html;
+            t.content.querySelectorAll('script,iframe,object,embed,link,style,meta,base,form,input,button,textarea,select').forEach(x => x.remove());
+            t.content.querySelectorAll('*').forEach(el => { [...el.attributes].forEach(a => { if (/^on/i.test(a.name) || (/^(href|src|xlink:href|action|formaction)$/i.test(a.name) && /^\s*javascript:/i.test(a.value))) el.removeAttribute(a.name); }); });
+            return t.innerHTML;
+        }
+        function arTitleFrom(safeHtml, ask) {
+            const d = document.createElement('div'); d.innerHTML = safeHtml;
+            const t = (d.querySelector('h1,h2,h3')?.textContent || ask || 'Tutor answer').replace(/\s+/g, ' ').trim();
+            return t.length > 70 ? t.slice(0, 67) + '...' : t;
+        }
+        function arApplySize() {
+            document.getElementById('ar-sheet')?.style.setProperty('--ar-fs', AR_SIZES[arSize] + 'rem');
+            try { localStorage.setItem('IELTS_AR_FS', String(arSize)); } catch (e) {}
+            const a = document.getElementById('ar-smaller'), b = document.getElementById('ar-bigger');
+            if (a) a.disabled = arSize === 0; if (b) b.disabled = arSize === AR_SIZES.length - 1;
+        }
+        function arOpen(aid, hot) {
+            const it = arStore[aid]; if (!it) return;
+            arCur = aid;
+            const sheet = document.getElementById('ar-sheet'); if (!sheet) return;
+            const safe = arSafeHTML(formatAIMarkdown(it.md));
+            sheet.innerHTML = safe;
+            sheet.querySelectorAll('a[href]').forEach(a => { a.target = '_blank'; a.rel = 'noopener noreferrer'; });
+            it.title = arTitleFrom(safe, it.ask);
+            document.getElementById('ar-title').textContent = it.title;
+            document.getElementById('ar-pdf')?.classList.toggle('pulse', !!hot);
+            arApplySize();
+            document.getElementById('ai-reader').classList.remove('hide'); document.body.classList.add('ar-open');
+            document.getElementById('ar-body').scrollTop = 0;
+            document.getElementById('ar-close')?.focus();
+        }
+        function arClose() { document.getElementById('ai-reader')?.classList.add('hide'); document.body.classList.remove('ar-open'); arCur = null; }
+        function arPdfDoc(safe, title, ask) {
+            const date = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+            const css = '@page{size:A4;margin:16mm 15mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;font-family:"Segoe UI",Roboto,"Noto Sans","Noto Sans Khmer","Khmer OS",Arial,sans-serif;color:#0f172a;font-size:11pt;line-height:1.55}'
+                + 'header{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #7c3aed;padding-bottom:6px;margin-bottom:12px}header b{font-size:13pt;color:#5b21b6}header span{font-size:9pt;color:#64748b}'
+                + '.ask{background:#f1f5f9;border-left:4px solid #7c3aed;padding:7px 10px;margin:0 0 12px;font-size:10.5pt}.ask b{color:#5b21b6;margin-right:6px}'
+                + 'h1,h2,h3,h4{color:#1e3a8a;margin:14px 0 5px;break-after:avoid}h1{font-size:16pt}h2{font-size:14pt}h3{font-size:12.5pt}h4{font-size:11.5pt}p{margin:0 0 8px}ul,ol{margin:0 0 8px;padding-left:20px}li{margin:2px 0}'
+                + '.table-scroll{overflow:visible!important;margin:8px 0!important;border:0!important}table{width:100%!important;min-width:0!important;border-collapse:collapse;font-size:10pt;table-layout:auto;margin:0!important;display:table!important}th{background:#e2e8f0;color:#0f172a;text-align:left}th,td{border:1px solid #94a3b8;padding:5px 7px;vertical-align:top;overflow-wrap:anywhere;min-width:0!important}tr{break-inside:avoid}thead{display:table-header-group}'
+                + 'pre,code{font-family:Consolas,monospace;background:#f1f5f9}pre{padding:8px;white-space:pre-wrap}blockquote{border-left:3px solid #cbd5e1;margin:8px 0;padding:2px 10px;color:#334155}hr{border:0;border-top:1px solid #cbd5e1;margin:10px 0}a{color:#1d4ed8}'
+                + 'footer{margin-top:16px;border-top:1px solid #cbd5e1;padding-top:6px;font-size:8.5pt;color:#64748b}';
+            return '<!doctype html><html><head><meta charset="utf-8"><title>' + escapeHTML(title) + '</title><style>' + css + '</style></head><body><header><b>IELTS Studio KH</b><span>AI Tutor &middot; ' + date + '</span></header>'
+                + (ask ? '<div class="ask"><b>Question</b>' + escapeHTML(ask) + '</div>' : '') + '<main>' + safe + '</main><footer>Made with IELTS Studio KH</footer></body></html>';
+        }
+        function arSavePdf(aid) {
+            const it = arStore[aid]; if (!it) return;
+            const safe = arSafeHTML(formatAIMarkdown(it.md));
+            const title = it.title || arTitleFrom(safe, it.ask);
+            const fileName = ('IELTS Tutor - ' + title).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+            document.getElementById('ar-print-frame')?.remove();
+            const f = document.createElement('iframe'); f.id = 'ar-print-frame'; f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1;
+            f.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none';
+            document.body.appendChild(f);
+            const w = f.contentWindow; w.document.open(); w.document.write(arPdfDoc(safe, fileName, it.ask)); w.document.close();
+            const prev = document.title; document.title = fileName;
+            let finished = false;
+            const done = () => { if (finished) return; finished = true; document.title = prev; setTimeout(() => f.remove(), 800); };
+            w.addEventListener('afterprint', done, { once: true });
+            setTimeout(() => { try { w.focus(); w.print(); } catch (e) { done(); showToast("This browser could not open the print window.", "error"); } }, 250);
+            setTimeout(done, 300000);
+            showToast("In the print window choose <b>Save as PDF</b>, then Save.", "info");
+        }
+        async function arCopy(aid) {
+            const it = arStore[aid]; if (!it) return;
+            try { await navigator.clipboard.writeText(it.md); showToast("Copied.", "success"); }
+            catch (e) { try { const ta = document.createElement('textarea'); ta.value = it.md; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); showToast("Copied.", "success"); } catch (e2) { showToast("Could not copy. Press and hold the text instead.", "error"); } }
+        }
+        document.getElementById('ai-chat-box')?.addEventListener('click', (e) => {
+            const m = e.target.closest('.ai-msg'); const aid = m?.dataset.aid; if (!aid) return;
+            if (e.target.closest('[data-ai-open]')) arOpen(aid, false);
+            else if (e.target.closest('[data-ai-pdf]')) arSavePdf(aid);
+            else if (e.target.closest('[data-ai-copy]')) arCopy(aid);
+        });
+        document.getElementById('ar-close')?.addEventListener('click', arClose);
+        document.getElementById('ar-pdf')?.addEventListener('click', () => { if (arCur) arSavePdf(arCur); });
+        document.getElementById('ar-copy')?.addEventListener('click', () => { if (arCur) arCopy(arCur); });
+        document.getElementById('ar-smaller')?.addEventListener('click', () => { if (arSize > 0) { arSize--; arApplySize(); } });
+        document.getElementById('ar-bigger')?.addEventListener('click', () => { if (arSize < AR_SIZES.length - 1) { arSize++; arApplySize(); } });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && arCur) arClose(); });
         // voice chat: new answers are read aloud by themselves
         const tmSpeakOn = () => !!tmEl('ai-speak-auto')?.checked;
         try { const sp = tmEl('ai-speak-auto'); if (sp) { sp.checked = localStorage.getItem('IELTS_TUTOR_SPEAK') === '1'; sp.addEventListener('change', () => { try { localStorage.setItem('IELTS_TUTOR_SPEAK', sp.checked ? '1' : '0'); } catch (e) {} if (sp.checked) unlockHdAudio(); else aiListenStop(); }); } } catch (e) {}
