@@ -50,7 +50,7 @@
         }
     </script>
 
-    <link rel="stylesheet" href="style.css?v=20261210c">
+    <link rel="stylesheet" href="style.css?v=20261212a">
 </head>
 <body class="flex flex-col antialiased relative text-slate-100 overflow-hidden">
 
@@ -760,6 +760,17 @@
         <div class="ar-foot">
             <button type="button" id="ar-copy" class="ar-btn"><i class="fa-regular fa-copy"></i> Copy</button>
             <button type="button" id="ar-pdf" class="ar-btn hot"><i class="fa-solid fa-file-pdf"></i> Save as PDF</button>
+        </div>
+    </div>
+    <div id="sel-bar" class="sel-bar hide" role="toolbar" aria-label="Selected text">
+        <button type="button" data-sel="explain"><i class="fa-solid fa-circle-question"></i> Explain</button>
+        <button type="button" data-sel="hl" class="hide"><i class="fa-solid fa-highlighter"></i> Highlight</button>
+    </div>
+    <div id="wx-sheet" class="wx hide" role="dialog" aria-modal="true" aria-labelledby="wx-word">
+        <div class="wx-card">
+            <div class="wx-head"><h3 id="wx-word"></h3><button type="button" id="wx-close" aria-label="Close">&times;</button></div>
+            <div id="wx-body" class="wx-body" aria-live="polite"></div>
+            <div class="wx-foot"><button type="button" id="wx-save" class="hide">&#9734; Save to my word bank</button></div>
         </div>
     </div>
     <div id="offline-bar" class="offline-bar hide" role="status"><i class="fa-solid fa-wifi"></i> You are offline. Saved tests, notes and reports still open. The AI and new tests need internet. <button type="button" id="offline-go">Open saved tests</button></div>
@@ -2049,6 +2060,139 @@ To score Band 8.0+ in Writing and Speaking, combine dependent and independent cl
             return arSafeHTML(html).replace(/<table/g, '<div class="table-scroll"><table').replace(/<\/table>/g, '</table></div>');
         }
 
+        // ===== Select text anywhere in a passage or tutor answer: Explain, Save the word, Highlight =====
+        const wxEl = (id) => document.getElementById(id);
+        function hlHTML(raw, ranges) {   // the passage text with the student's highlights wrapped in <mark>
+            if (!ranges || !ranges.length) return escapeHTML(raw);
+            const rs = ranges.map(r => [Math.max(0, r[0]), Math.min(raw.length, r[1])]).filter(r => r[1] > r[0]).sort((a, b) => a[0] - b[0]);
+            const merged = [];
+            rs.forEach(r => { const l = merged[merged.length - 1]; if (l && r[0] <= l[1]) l[1] = Math.max(l[1], r[1]); else merged.push([r[0], r[1]]); });
+            let out = '', at = 0;
+            merged.forEach(r => { out += escapeHTML(raw.slice(at, r[0])) + '<mark class="hl">' + escapeHTML(raw.slice(r[0], r[1])) + '</mark>'; at = r[1]; });
+            return out + escapeHTML(raw.slice(at));
+        }
+        let selCur = null, selTimer = null, wxGen = 0, wxCur = null;
+        const selElOf = (n) => n && (n.nodeType === 1 ? n : n.parentElement);
+        function selHide() { wxEl('sel-bar')?.classList.add('hide'); selCur = null; }
+        function selOffsets(r) {   // where the selection sits inside one passage paragraph (null if it spans several)
+            const a = selElOf(r.startContainer), b = selElOf(r.endContainer);
+            const pt = a && a.closest('.ex-pt');
+            if (!pt || pt !== (b && b.closest('.ex-pt'))) return null;
+            const pre = document.createRange(); pre.selectNodeContents(pt); pre.setEnd(r.startContainer, r.startOffset);
+            const raw = r.toString(), lead = raw.length - raw.trimStart().length, s = pre.toString().length + lead;
+            return { pt, key: pt.dataset.hp, s, e: s + raw.trim().length };
+        }
+        function selContext(host, text) {   // the sentence the word sits in, so the AI explains the right meaning
+            const full = (host.textContent || '').replace(/\s+/g, ' '), i = full.indexOf(text);
+            if (i < 0) return '';
+            let a = Math.max(full.lastIndexOf('. ', i), full.lastIndexOf('? ', i), full.lastIndexOf('! ', i)); a = a < 0 ? 0 : a + 2;
+            const rest = full.slice(i + text.length).search(/[.!?](\s|$)/);
+            const b = rest < 0 ? Math.min(full.length, i + text.length + 120) : i + text.length + rest + 1;
+            return full.slice(a, b).slice(0, 260);
+        }
+        function selCheck() {
+            const bar = wxEl('sel-bar'); if (!bar) return;
+            if (!wxEl('wx-sheet').classList.contains('hide')) return selHide();
+            const s = window.getSelection();
+            if (!s || s.isCollapsed || !s.rangeCount) return selHide();
+            const r = s.getRangeAt(0), text = s.toString().replace(/\s+/g, ' ').trim();
+            if (text.length < 2 || text.length > 300) return selHide();
+            const el = selElOf(r.commonAncestorContainer), host = el && el.closest('.ex-pane-text, #ai-chat-box .ai-bub, #ar-sheet');
+            if (!host) return selHide();
+            const info = host.closest('.ex-pane-text') ? selOffsets(r) : null;
+            selCur = { text, host, hl: info && info.e > info.s ? info : null };
+            bar.querySelector('[data-sel="hl"]').classList.toggle('hide', !selCur.hl);
+            bar.classList.remove('hide');
+            const rects = r.getClientRects(), first = rects[0] || r.getBoundingClientRect(), last = rects[rects.length - 1] || first;
+            if (!first.width && !first.height) return selHide();
+            const coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches, bw = bar.offsetWidth, bh = bar.offsetHeight;
+            let top = last.bottom + (coarse ? 44 : 8);
+            if (top + bh > innerHeight - 8) top = Math.max(8, first.top - bh - (coarse ? 48 : 8));
+            const left = Math.min(Math.max(8, last.left + last.width / 2 - bw / 2), Math.max(8, innerWidth - bw - 8));
+            bar.style.top = Math.round(top) + 'px'; bar.style.left = Math.round(left) + 'px';
+        }
+        const selSoon = (ms) => { clearTimeout(selTimer); selTimer = setTimeout(selCheck, ms); };
+        document.addEventListener('selectionchange', () => selSoon(160));
+        window.addEventListener('scroll', () => { if (selCur) selSoon(60); }, true);
+        window.addEventListener('resize', () => { if (selCur) selSoon(60); });
+        function selHighlight() {
+            const c = selCur; if (!c || !c.hl || !exam) return;
+            const key = c.hl.key, k = Number(key.split(':')[1]), pi = Number(key.split(':')[0]);
+            exam.hl = exam.hl || {}; (exam.hl[key] = exam.hl[key] || []).push([c.hl.s, c.hl.e]);
+            const raw = exam.parts[pi] && exam.parts[pi].paragraphs && exam.parts[pi].paragraphs[k];
+            if (raw != null) c.hl.pt.innerHTML = hlHTML(raw, exam.hl[key]);
+            try { window.getSelection().removeAllRanges(); } catch (e) {}
+            selHide();
+        }
+        document.addEventListener('click', (e) => {   // tap a highlight to take it away
+            const mk = e.target.closest && e.target.closest('mark.hl'); if (!mk || !exam) return;
+            const sel = window.getSelection(); if (sel && !sel.isCollapsed) return;
+            const pt = mk.closest('.ex-pt'); if (!pt || !exam.hl) return;
+            const pre = document.createRange(); pre.selectNodeContents(pt); pre.setEnd(mk, 0);
+            const s = pre.toString().length, en = s + mk.textContent.length, key = pt.dataset.hp;
+            exam.hl[key] = (exam.hl[key] || []).filter(r => r[1] <= s || r[0] >= en);
+            const raw = exam.parts[Number(key.split(':')[0])].paragraphs[Number(key.split(':')[1])];
+            pt.innerHTML = hlHTML(raw, exam.hl[key]);
+        });
+        function wxClose() { wxGen++; wxCur = null; wxEl('wx-sheet')?.classList.add('hide'); }
+        async function wxOpen(text, ctx) {
+            const g = ++wxGen, phrase = text.split(/\s+/).length <= 4, body = wxEl('wx-body'), save = wxEl('wx-save');
+            wxCur = { text, phrase, ctx, data: null };
+            wxEl('wx-word').textContent = text.length > 80 ? text.slice(0, 77) + '...' : text;
+            save.classList.add('hide'); save.disabled = false; save.innerHTML = '&#9734; Save to my word bank';
+            body.innerHTML = '<p class="wx-load"><i class="fa-solid fa-spinner fa-spin"></i> Asking the tutor...</p>';
+            wxEl('wx-sheet').classList.remove('hide'); selHide();
+            const fail = (msg) => { body.innerHTML = `<p class="wx-msg">${escapeHTML(msg)}</p><button type="button" class="wx-retry" id="wx-retry">Try again</button>`; };
+            if (!navigator.onLine) return fail('You are offline. Connect to the internet to get an explanation.');
+            if (isAIBusy()) return fail('The AI is still working on your last request. Try again in a moment.');
+            const prompt = phrase
+                ? `Explain the English word or phrase "${text}" to an IELTS student in Cambodia. It was used in this sentence: "${ctx || text}". Reply ONLY with JSON: {"word":"the dictionary form","pos":"part of speech","meaning":"simple English meaning in the same sense as the sentence, max 18 words","km":"short Khmer meaning","example":"one new clear example sentence","similar":["2 or 3 similar words"]}`
+                : `Explain this English text to an IELTS student in Cambodia who is around band 5.5: "${text}". Reply ONLY with JSON: {"meaning":"the same idea in simple English, max 45 words","km":"Khmer translation of the idea, max 35 words","tip":"one short tip about the vocabulary or grammar in it"}`;
+            let p = null;
+            try { p = parseJSONSafely(await askIELTSAI(prompt, 'You are a friendly IELTS tutor for students in Cambodia. Use simple words.', true, { maxTokens: 450, budgetMs: 25000 })); } catch (e) {}
+            if (g !== wxGen) return;
+            if (!p || typeof p.meaning !== 'string' || p.meaning.length < 3) return fail('Could not get an explanation right now. Check your internet and try again.');
+            const S = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
+            const d = { word: S(p.word, 50).toLowerCase() || text.toLowerCase().slice(0, 50), pos: S(p.pos, 24), meaning: S(p.meaning, 220), km: S(p.km, 200), example: S(p.example, 220), tip: S(p.tip, 200), similar: Array.isArray(p.similar) ? p.similar.map(x => S(x, 30)).filter(Boolean).slice(0, 3) : [] };
+            wxCur.data = d;
+            wxEl('wx-word').textContent = phrase ? d.word : wxEl('wx-word').textContent;
+            body.innerHTML = (d.pos ? `<p class="wx-pos">${escapeHTML(d.pos)}</p>` : '') + `<p class="wx-mean">${escapeHTML(d.meaning)}</p>` + (d.km ? `<p class="wx-km">${escapeHTML(d.km)}</p>` : '')
+                + (d.example ? `<p class="wx-ex">&ldquo;${escapeHTML(d.example)}&rdquo;</p>` : '') + (d.similar.length ? `<p class="wx-syn">Similar: <b>${d.similar.map(escapeHTML).join(', ')}</b></p>` : '') + (d.tip ? `<p class="wx-syn">Tip: ${escapeHTML(d.tip)}</p>` : '');
+            if (phrase) {
+                try { await loadVocabBank(); } catch (e) {}
+                if (g !== wxGen) return;
+                save.classList.remove('hide');
+                if (vocabBank[d.word]) { save.textContent = '✓ In your word bank'; save.disabled = true; }
+            }
+        }
+        wxEl('wx-save')?.addEventListener('click', async () => {
+            const c = wxCur, d = c && c.data; if (!d) return;
+            const btn = wxEl('wx-save'); btn.disabled = true;
+            try { await loadVocabBank(); } catch (e) {}
+            if (!vocabBank[d.word]) vocabBank[d.word] = srsNew({ m: d.meaning.slice(0, 140), ex: d.example || c.ctx || '', km: d.km || '', pos: d.pos || '', src: 'read' });
+            await saveVocabBank(); try { renderVocabBank(); srsBadge(); } catch (e) {}
+            btn.textContent = '✓ Saved. It will come back in your word review.';
+            showToast('Saved to your word bank', 'success');
+        });
+        document.addEventListener('click', (e) => {
+            if (e.target.id === 'wx-retry' && wxCur) wxOpen(wxCur.text, wxCur.ctx);
+            if (e.target.id === 'wx-close' || e.target.id === 'wx-sheet') wxClose();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !wxEl('wx-sheet').classList.contains('hide')) { e.stopImmediatePropagation(); wxClose(); }
+        }, true);
+        (function () {
+            const bar = wxEl('sel-bar'); if (!bar) return;
+            const act = (e) => {
+                const b = e.target.closest('button[data-sel]'); if (!b || !selCur) return;
+                e.preventDefault();
+                if (b.dataset.sel === 'hl') selHighlight();
+                else { const c = selCur; wxOpen(c.text, selContext(c.host, c.text)); }
+            };
+            bar.addEventListener('pointerdown', act);   // acting on press keeps the selection from being lost before the tap lands
+            bar.addEventListener('click', (e) => { if (e.detail === 0) act(e); });
+        })();
+
         // --- AI TUTOR CHAT ---
         let pendingChatFileText = null;
         let pendingChatFileName = "";
@@ -2875,7 +3019,7 @@ Return ONLY valid JSON in this shape:
             }
             let textPane;
             if (L) textPane = review ? `<div class="ex-eyebrow">Recording script</div><h3 class="ex-h3">${escapeHTML(p.title)}</h3>${scriptReviewHTML(p.script || '')}` : examAudioHTML(p);
-            else textPane = `<h3 class="ex-h3">${escapeHTML(p.title)}</h3>` + (p.paragraphs || []).map((t, i) => `<p class="ex-p"><b class="ex-para">${String.fromCharCode(65 + i)}</b>${escapeHTML(t)}</p>`).join('');
+            else textPane = `<h3 class="ex-h3">${escapeHTML(p.title)}</h3>` + (p.paragraphs || []).map((t, i) => `<p class="ex-p"><b class="ex-para">${String.fromCharCode(65 + i)}</b><span class="ex-pt" data-hp="${m.tab}:${i}">${hlHTML(t, (m.hl || {})[m.tab + ':' + i])}</span></p>`).join('');
             let qHTML = '', last = '';
             const reviewSegs = (L && review) ? lpSegments(p.script || '') : [];
             p.questions.forEach((q, k) => {
