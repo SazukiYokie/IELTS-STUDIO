@@ -50,9 +50,10 @@
         }
     </script>
 
-    <link rel="stylesheet" href="style.css?v=20261212d">
+    <link rel="stylesheet" href="style.css?v=20261212g">
 </head>
 <body class="flex flex-col antialiased relative text-slate-100 overflow-hidden">
+    <a href="#main-scroll-area" class="skip-link" id="skip-link">Skip to main content</a>
 
     <div class="aurora-bg">
         <div class="aurora-orb orb-1"></div>
@@ -112,7 +113,7 @@
             </div>
             <div class="flex items-center gap-2">
                 <button type="button" class="theme-btn" aria-label="Switch to light mode" title="Light mode"><i class="fa-solid fa-sun"></i></button>
-                <img id="mobile-avatar" src="https://ui-avatars.com/api/?name=S&background=0D8ABC&color=fff" class="w-8 h-8 rounded-full border border-slate-600 object-cover">
+                <img id="mobile-avatar" alt="Your profile photo" src="https://ui-avatars.com/api/?name=S&background=0D8ABC&color=fff" class="w-8 h-8 rounded-full border border-slate-600 object-cover">
             </div>
         </header>
 
@@ -169,11 +170,11 @@
                         <p id="topbar-name" class="text-sm font-semibold">Student</p>
                         <p id="topbar-band" class="text-xs text-blue-400">Target: Band 7.5</p>
                     </div>
-                    <img id="topbar-avatar" src="https://ui-avatars.com/api/?name=S&background=0D8ABC&color=fff" class="w-9 h-9 rounded-full border border-blue-500/50 object-cover">
+                    <img id="topbar-avatar" alt="Your profile photo" src="https://ui-avatars.com/api/?name=S&background=0D8ABC&color=fff" class="w-9 h-9 rounded-full border border-blue-500/50 object-cover">
                 </div>
             </header>
 
-            <div id="main-scroll-area" class="flex-1 overflow-y-auto space-y-5">
+            <div id="main-scroll-area" tabindex="-1" class="flex-1 overflow-y-auto space-y-5">
                 
                 <!-- ================= 1. DASHBOARD ================= -->
                 <div id="view-dashboard" class="view-section">
@@ -349,6 +350,7 @@
                 <div id="view-history" class="view-section hide">
                   <div class="sx sx-h">
                     <div class="sx-head"><div class="sx-head-ic" style="background:linear-gradient(135deg,#6366f1,#4338ca)"><i class="fa-solid fa-chart-line"></i></div><div><h2>My Scores</h2><p>Every test you save, in one place</p></div></div>
+                    <div class="hx-tools"><button type="button" id="hx-csv" class="sx-btn sx-btn-ghost"><i class="fa-solid fa-file-csv"></i>Download my results (CSV)</button></div>
                     <div class="hx-filters">
                         <button type="button" data-filter="all" class="hist-filter-btn qz-chip on">All</button>
                         <button type="button" data-filter="listening" class="hist-filter-btn qz-chip">Listening</button>
@@ -556,7 +558,7 @@
                         <summary><i class="fa-solid fa-folder-open" style="color:var(--lt-ac-amber, #fbbf24)"></i>Your saved writing (<span id="writing-saved-count">0</span>)</summary>
                         <div class="sx-fold-body">
                             <div class="sx-row">
-                                <select id="writing-test-selector" class="sx-sel"><option value="">Choose a saved test</option></select>
+                                <select id="writing-test-selector" class="sx-sel" aria-label="Saved Writing tests"><option value="">Choose a saved test</option></select>
                                 <button type="button" id="btn-delete-writing-test" class="sx-btn sx-btn-danger" title="Delete this saved test"><i class="fa-solid fa-trash"></i>Delete</button>
                             </div>
                         </div>
@@ -638,7 +640,7 @@
                         <summary><i class="fa-solid fa-folder-open" style="color:var(--lt-ac-amber, #fbbf24)"></i>Your saved speaking tests (<span id="speaking-saved-count">0</span>)</summary>
                         <div class="sx-fold-body">
                             <div class="sx-row">
-                                <select id="speaking-test-selector" class="sx-sel"><option value="">Choose a saved test</option></select>
+                                <select id="speaking-test-selector" class="sx-sel" aria-label="Saved Speaking tests"><option value="">Choose a saved test</option></select>
                                 <button type="button" id="btn-delete-speaking-test" class="sx-btn sx-btn-danger" title="Delete this saved test"><i class="fa-solid fa-trash"></i>Delete</button>
                             </div>
                         </div>
@@ -661,7 +663,7 @@
                 <div id="view-report" class="view-section hide">
                   <div class="sx sx-r">
                     <div class="sx-head rp-noprint"><div class="sx-head-ic"><i class="fa-solid fa-file-lines"></i></div><div><h2>Progress Report</h2><p>Your bands, trends and what to practise next</p></div>
-                        <button type="button" id="rp-print" class="sx-btn sx-btn-main"><i class="fa-solid fa-print"></i>Print / PDF</button></div>
+                        <div class="rp-btns"><button type="button" id="rp-share" class="sx-btn sx-btn-ghost"><i class="fa-solid fa-share-nodes"></i>Share</button><button type="button" id="rp-print" class="sx-btn sx-btn-main"><i class="fa-solid fa-print"></i>Print / PDF</button></div></div>
                     <div id="rp-sheet" class="rp-sheet"></div>
                   </div>
                 </div>
@@ -745,10 +747,10 @@
         </main>
     </div>
 
-    <div id="toast-box" class="fixed bottom-4 right-4 z-[200] flex flex-col gap-2 pointer-events-none max-w-xs"></div>
+    <div id="toast-box" role="status" aria-live="polite" class="fixed bottom-4 right-4 z-[200] flex flex-col gap-2 pointer-events-none max-w-xs"></div>
 
     <!-- ================= EXAM SCREEN (Reading / Listening tests) ================= -->
-    <div id="exam-overlay" class="hide" data-pane="text">
+    <div id="exam-overlay" class="hide" data-pane="text" role="dialog" aria-modal="true" aria-labelledby="exam-title">
         <div class="ex-header">
             <div class="ex-brand"><span id="exam-title">IELTS Test</span></div>
             <div id="exam-timer" class="ex-timer hide">60:00</div>
@@ -2059,6 +2061,7 @@ To score Band 8.0+ in Writing and Speaking, combine dependent and independent cl
                 document.getElementById(`view-${btn.getAttribute('data-target')}`)?.classList.remove('hide');
                 document.getElementById('main-scroll-area')?.scrollTo({ top: 0, behavior: 'smooth' });
                 if (!wideLayout.matches) closeMenu();
+                document.querySelectorAll('.nav-btn').forEach(b => { if (b === btn) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
                 if (btn.getAttribute('data-target') === 'settings') { try { renderOffline(); } catch (e) {} }
                 if (btn.getAttribute('data-target') === 'dashboard') { try { renderDaily(); } catch (e) {} }   // a new day brings a new word
             });
@@ -2316,6 +2319,7 @@ To score Band 8.0+ in Writing and Speaking, combine dependent and independent cl
             bar.addEventListener('click', (e) => { if (e.detail === 0) act(e); });
         })();
 
+        document.getElementById('skip-link')?.addEventListener('click', (e) => { e.preventDefault(); const m = document.getElementById('main-scroll-area'); if (m) { m.focus({ preventScroll: true }); m.scrollTo({ top: 0 }); } });
         // --- AI TUTOR CHAT ---
         let pendingChatFileText = null;
         let pendingChatFileName = "";
@@ -6032,6 +6036,57 @@ Then a markdown table (Criterion | Band | Comment), "Strengths" (2 bullets), "Ma
         }
         document.querySelectorAll('[data-target="report"]').forEach(b => b.addEventListener('click', renderReport));
         document.getElementById('rp-print')?.addEventListener('click', () => { renderReport(); window.print(); });
+
+        // ===== Share my progress, and download all results as a spreadsheet file (CSV) =====
+        function rpShareText() {
+            const prof = currentProfile || {}, target = parseFloat(prof.targetBand) || null;
+            const parts = SKILLS.map(sk => {
+                const b = userResults.filter(r => r.module === sk.k && typeof r.band === 'number').sort((a, c) => (a.ts || 0) - (c.ts || 0)).map(r => r.band).slice(-3);
+                return { label: sk.label, avg: b.length ? b.reduce((x, y) => x + y, 0) / b.length : null };
+            });
+            const have = parts.filter(x => x.avg != null);
+            const overall = have.length ? rpHalf(have.reduce((a, x) => a + x.avg, 0) / have.length) : null;
+            return `My IELTS practice progress\n${parts.map(x => `${x.label} ${x.avg != null ? x.avg.toFixed(1) : '-'}`).join(' | ')}\n`
+                + (overall != null ? `Overall about Band ${overall.toFixed(1)}${target ? ` (my target: ${target.toFixed(1)})` : ''}\n` : (target ? `My target: Band ${target.toFixed(1)}\n` : ''))
+                + `Practising with IELTS Studio KH: ${location.origin}${location.pathname}`;
+        }
+        document.getElementById('rp-share')?.addEventListener('click', async () => {
+            const text = rpShareText();
+            try {
+                if (navigator.share) { await navigator.share({ title: 'My IELTS progress', text }); return; }
+            } catch (e) { if (e && e.name === 'AbortError') return; }
+            try { await navigator.clipboard.writeText(text); showToast('Copied. Paste it into a chat to share.', 'success'); }
+            catch (e) { showToast('Could not share from this browser.', 'error'); }
+        });
+        const csvCell = (v) => {
+            let s = v == null ? '' : String(v);
+            if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;   // a spreadsheet must never run a title as a formula
+            return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+        };
+        function resultsCSV() {
+            const counted = new Set(userResults.map(r => r.testId).filter(Boolean));
+            const label = (k) => (SKILLS.find(x => x.k === k) || { label: k }).label;
+            const rows = userResults.filter(r => typeof r.band === 'number').map(r => ({ ts: r.ts || 0, date: r.dateStr || (r.ts ? new Date(r.ts).toISOString().slice(0, 10) : ''), skill: label(r.module), title: r.title || '', band: r.band, score: r.score, total: r.total }));
+            userSavedTests.forEach(t => {
+                if (typeof t.band === 'number' && t.module && !counted.has(t.id)) {
+                    const ts = t.gradedDateStr ? Date.parse(t.gradedDateStr + 'T12:00:00') : (t.createdAt || 0);
+                    rows.push({ ts: ts || 0, date: t.gradedDateStr || (ts ? new Date(ts).toISOString().slice(0, 10) : ''), skill: label(t.module), title: t.title || '', band: t.band, score: null, total: null });
+                }
+            });
+            rows.sort((a, b) => a.ts - b.ts);
+            if (!rows.length) return '';
+            return [['Date', 'Skill', 'Test', 'Band', 'Score', 'Out of'], ...rows.map(r => [r.date, r.skill, r.title, r.band.toFixed(1), r.score, r.total])].map(r => r.map(csvCell).join(',')).join('\r\n');
+        }
+        document.getElementById('hx-csv')?.addEventListener('click', () => {
+            const csv = resultsCSV();
+            if (!csv) return showToast('No graded tests to download yet.', 'info');
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
+            a.download = 'ielts-results-' + new Date().toISOString().slice(0, 10) + '.csv';
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+            showToast('Your results file is ready.', 'success');
+        });
 
         // ===== Full Mock Test: Listening, Reading, Writing (full) and Speaking in one run, then the overall band =====
         const MOCK_STAGES = [
