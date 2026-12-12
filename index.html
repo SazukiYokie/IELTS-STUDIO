@@ -50,7 +50,7 @@
         }
     </script>
 
-    <link rel="stylesheet" href="style.css?v=20261212a">
+    <link rel="stylesheet" href="style.css?v=20261212d">
 </head>
 <body class="flex flex-col antialiased relative text-slate-100 overflow-hidden">
 
@@ -231,6 +231,20 @@
                         <button type="button" class="db-q" onclick="document.querySelector('[data-target=mock]').click()"><span class="db-ic" style="background:rgba(245,158,11,.2);color:var(--lt-ac-amber, #fbbf24)"><i class="fa-solid fa-flag-checkered"></i></span><span>Full Mock Test<small>All 4 skills, overall band</small></span></button>
                         <button type="button" class="db-q" onclick="document.querySelector('[data-target=mistakes]').click()"><span class="db-ic" style="background:rgba(244,63,94,.2);color:var(--lt-ac-rose, #fb7185)"><i class="fa-solid fa-triangle-exclamation"></i></span><span>Mistake Notebook<small>Retry what you missed</small></span></button>
                         <button type="button" class="db-q" onclick="document.querySelector('[data-target=report]').click()"><span class="db-ic" style="background:rgba(56,189,248,.2);color:var(--lt-ac-sky, #38bdf8)"><i class="fa-solid fa-file-lines"></i></span><span>Progress Report<small>Print or save as PDF</small></span></button>
+                    </div>
+
+                    <div class="db-card" id="daily-card">
+                        <div class="dl-word">
+                            <p class="db-eyebrow" style="color:var(--lt-ac-amber, #fbbf24)"><i class="fa-solid fa-sun"></i> Word of the day</p>
+                            <div class="dl-line"><h3 id="dl-w" class="dl-w"></h3><span id="dl-pos" class="dl-pos"></span></div>
+                            <p id="dl-m" class="dl-m"></p>
+                            <p id="dl-ex" class="dl-ex"></p>
+                            <div class="dl-btns"><button type="button" id="dl-say" class="dl-btn"><i class="fa-solid fa-volume-high"></i> Listen</button><button type="button" id="dl-save" class="dl-btn dl-main">&#9734; Save word</button></div>
+                        </div>
+                        <div class="dl-tip">
+                            <p class="db-eyebrow" style="color:var(--lt-ac-cyan, #22d3ee)"><i class="fa-regular fa-lightbulb"></i> Tip of the day &middot; <span id="dl-tk"></span></p>
+                            <p id="dl-t" class="dl-t"></p>
+                        </div>
                     </div>
 
                     <div class="db-card">
@@ -1600,7 +1614,7 @@ To score Band 8.0+ in Writing and Speaking, combine dependent and independent cl
                 box.innerHTML = `<div class="hx-empty">No graded tests yet. Finish a Listening, Reading, Writing or Speaking practice and your band progress will appear here.</div>`;
                 if (legend) legend.innerHTML = "";
                 if (hint) hint.textContent = "";
-                try { renderWeakSpots(); } catch (e) {}
+                try { renderWeakSpots(); } catch (e) {} try { renderDaily(); } catch (e) {}
                 return;
             }
             const pts = all.filter(p => !progHidden.has(p.module));
@@ -1648,7 +1662,7 @@ To score Band 8.0+ in Writing and Speaking, combine dependent and independent cl
                     hint.textContent = "Practise another skill too, and I'll show you which one needs the most work.";
                 }
             }
-            try { renderWeakSpots(); } catch (e) {}
+            try { renderWeakSpots(); } catch (e) {} try { renderDaily(); } catch (e) {}
         }
         document.getElementById('progress-legend')?.addEventListener('click', (e) => {
             const b = e.target.closest('[data-prog-skill]'); if (!b) return;
@@ -1675,6 +1689,114 @@ To score Band 8.0+ in Writing and Speaking, combine dependent and independent cl
             });
             return Object.keys(acc).map(k => acc[k]).filter(o => o.n > 0 && EX_NAMES[o.type]).map(o => ({ ...o, pct: Math.round(o.ok / o.n * 100) })).sort((a, b) => a.pct - b.pct || b.n - a.n);
         }
+        // ===== Word of the day and tip of the day (same for everyone on a given day, no AI needed) =====
+        const WOTD = [
+            { w: 'mitigate', pos: 'verb', m: 'to make something less harmful or severe', ex: 'Planting more trees can mitigate the effects of air pollution.' },
+            { w: 'substantial', pos: 'adjective', m: 'large in amount or importance', ex: 'There was a substantial rise in online learning after 2020.' },
+            { w: 'fluctuate', pos: 'verb', m: 'to keep changing, going up and down', ex: 'Fuel prices fluctuated throughout the year.' },
+            { w: 'detrimental', pos: 'adjective', m: 'causing harm or damage', ex: 'Too much screen time can be detrimental to children\'s sleep.' },
+            { w: 'alleviate', pos: 'verb', m: 'to make a problem or pain less serious', ex: 'More buses would alleviate traffic congestion in the city.' },
+            { w: 'widespread', pos: 'adjective', m: 'found or happening in many places or among many people', ex: 'Smartphone use is now widespread among teenagers.' },
+            { w: 'undermine', pos: 'verb', m: 'to weaken something slowly', ex: 'Constant exam pressure can undermine students\' confidence.' },
+            { w: 'inevitable', pos: 'adjective', m: 'certain to happen and impossible to avoid', ex: 'Some job losses are inevitable as machines replace workers.' },
+            { w: 'prevalent', pos: 'adjective', m: 'common at a particular time or in a particular place', ex: 'Working from home is increasingly prevalent in the technology sector.' },
+            { w: 'foster', pos: 'verb', m: 'to encourage something to develop', ex: 'Group projects foster teamwork and communication.' },
+            { w: 'exacerbate', pos: 'verb', m: 'to make a bad situation worse', ex: 'Cheap flights exacerbate the problem of climate change.' },
+            { w: 'sustainable', pos: 'adjective', m: 'able to continue without harming the environment', ex: 'Cities need sustainable forms of transport.' },
+            { w: 'adverse', pos: 'adjective', m: 'harmful or unfavourable', ex: 'Adverse weather delayed the rice harvest.' },
+            { w: 'enhance', pos: 'verb', m: 'to improve the quality or value of something', ex: 'Good lighting can enhance concentration while studying.' },
+            { w: 'disparity', pos: 'noun', m: 'a large and unfair difference', ex: 'There is a wide disparity between urban and rural incomes.' },
+            { w: 'compelling', pos: 'adjective', m: 'very convincing or interesting', ex: 'The writer makes a compelling argument for change.' },
+            { w: 'deteriorate', pos: 'verb', m: 'to become worse over time', ex: 'Air quality deteriorated rapidly after the factory opened.' },
+            { w: 'surge', pos: 'noun', m: 'a sudden, large increase', ex: 'The chart shows a surge in car sales in 2019.' },
+            { w: 'plummet', pos: 'verb', m: 'to fall suddenly and by a large amount', ex: 'House prices plummeted during the economic crisis.' },
+            { w: 'proponent', pos: 'noun', m: 'a person who supports an idea or plan', ex: 'Proponents of remote work say it saves time and money.' },
+            { w: 'scrutinise', pos: 'verb', m: 'to examine something very carefully', ex: 'Researchers scrutinised the data for mistakes.' },
+            { w: 'stagnant', pos: 'adjective', m: 'not growing, changing or developing', ex: 'Wages have remained stagnant for a decade.' },
+            { w: 'entail', pos: 'verb', m: 'to involve something as a necessary part', ex: 'Studying abroad entails living far from your family.' },
+            { w: 'flourish', pos: 'verb', m: 'to grow or develop in a healthy, successful way', ex: 'Small businesses flourish when taxes are low.' },
+            { w: 'curb', pos: 'verb', m: 'to control or limit something harmful', ex: 'Higher taxes could help to curb smoking.' },
+            { w: 'obsolete', pos: 'adjective', m: 'no longer used because something better exists', ex: 'Automation could make many traditional skills obsolete.' },
+            { w: 'tackle', pos: 'verb', m: 'to try to deal with a difficult problem', ex: 'Governments must tackle climate change urgently.' },
+            { w: 'disrupt', pos: 'verb', m: 'to interrupt the normal way something works', ex: 'Strikes disrupted public transport for a week.' },
+            { w: 'thrive', pos: 'verb', m: 'to grow strongly and be successful', ex: 'Children thrive in supportive learning environments.' },
+            { w: 'empirical', pos: 'adjective', m: 'based on observation or experiment, not just theory', ex: 'Empirical studies show that sleep affects memory.' },
+            { w: 'marginal', pos: 'adjective', m: 'very small and not important', ex: 'There was only a marginal improvement in test scores.' },
+            { w: 'consensus', pos: 'noun', m: 'general agreement among a group of people', ex: 'There is a consensus that regular exercise improves health.' },
+            { w: 'imperative', pos: 'adjective', m: 'extremely important and urgent', ex: 'It is imperative that cities invest in public transport.' },
+            { w: 'advocate', pos: 'verb', m: 'to publicly support an idea or plan', ex: 'Many experts advocate a shorter working week.' },
+            { w: 'considerable', pos: 'adjective', m: 'fairly large in size, amount or importance', ex: 'The new law caused considerable debate.' },
+            { w: 'diminish', pos: 'verb', m: 'to become smaller or less important', ex: 'The influence of traditional newspapers has diminished.' },
+            { w: 'access', pos: 'noun', m: 'the ability or right to use or reach something', ex: 'Access to clean water is a basic human need.' },
+            { w: 'comprehensive', pos: 'adjective', m: 'including everything that is needed', ex: 'The government published a comprehensive plan for education.' }
+        ];
+        const TIPS = [
+            { k: 'Listening', t: 'Use the pause before each section to read the questions and underline the key words. You hear the recording only once.' },
+            { k: 'Listening', t: 'Speakers often correct themselves, like "Tuesday... no, sorry, Wednesday". The last version is your answer.' },
+            { k: 'Listening', t: 'Spelling counts. A right word with a wrong spelling loses the mark, and so does going over the word limit.' },
+            { k: 'Listening', t: 'Do not stay on a question you missed. Move on, or you will miss the next two answers as well.' },
+            { k: 'Listening', t: 'Check plurals and "-s" endings at the end. They are an easy way to lose marks you already earned.' },
+            { k: 'Reading', t: 'False means the text says the opposite. Not Given means the text says nothing about it. Never use your own knowledge.' },
+            { k: 'Reading', t: 'Skim the title and first lines of each paragraph first, then scan for the key words from the question. Do not read every word.' },
+            { k: 'Reading', t: 'Check the word limit. "No more than two words" means three words gets zero.' },
+            { k: 'Reading', t: 'Spend about 20 minutes on each passage. If one question takes more than a minute, guess and move on.' },
+            { k: 'Reading', t: 'In Reading you get no extra time to copy answers. Write them on the answer sheet as you go.' },
+            { k: 'Reading', t: 'Answers to most question types appear in the passage in the same order as the questions.' },
+            { k: 'Reading', t: 'Write answers exactly as they appear in the passage. Do not change the form of the word.' },
+            { k: 'Writing', t: 'Task 1 needs an overview: one or two sentences that show the biggest trends or differences. Without it your score is held back.' },
+            { k: 'Writing', t: 'Task 2 is worth about twice as many marks as Task 1. Aim to spend about 40 minutes on it.' },
+            { k: 'Writing', t: 'Plan for five minutes before Task 2. Choose your opinion and two main ideas, then write.' },
+            { k: 'Writing', t: 'Do not copy the question into your introduction. Say the same thing in your own words.' },
+            { k: 'Writing', t: 'Under 150 words in Task 1 or under 250 in Task 2 loses marks. Count your words in practice.' },
+            { k: 'Writing', t: 'Use linking words, but not in every sentence. Using too many sounds mechanical and lowers your score.' },
+            { k: 'Writing', t: 'Keep two minutes at the end to check "a / the", plural "s" and verb forms.' },
+            { k: 'Writing', t: 'Do not use memorised paragraphs. Examiners notice them, and your own ideas score better.' },
+            { k: 'Writing', t: 'Give one example for each main idea in Task 2. An idea without an example feels unfinished.' },
+            { k: 'Speaking', t: 'In Part 1, answer in two or three sentences: the answer, a reason, then a short example.' },
+            { k: 'Speaking', t: 'In Part 2, keep talking until the examiner stops you. Use the points on the card as a guide.' },
+            { k: 'Speaking', t: 'Do not memorise answers. Examiners notice, and your voice sounds flat when you recite.' },
+            { k: 'Speaking', t: 'If you forget a word, explain it: "a thing you use to...". Paraphrasing shows range.' },
+            { k: 'Speaking', t: 'In Part 3, give your opinion and a reason, then compare the past with today.' },
+            { k: 'Speaking', t: 'A short natural phrase like "That is an interesting question" gives you time to think. Long silences do not.' },
+            { k: 'Speaking', t: 'It is fine to correct yourself. Natural speakers do it all the time.' },
+            { k: 'General', t: 'Twenty minutes every day beats three hours once a week. Small and regular wins.' },
+            { k: 'General', t: 'After every test, study your mistakes before you take another one. That is where the points are.' },
+            { k: 'General', t: 'Learn words in chunks, like "raise awareness" or "make progress", not as single words.' },
+            { k: 'General', t: 'Your overall band is the average of the four skills, rounded to the nearest half band. A weak skill pulls it down.' },
+            { k: 'General', t: 'Sleep well before test day. A rested brain finds words faster than extra last-minute study.' },
+            { k: 'General', t: 'Ask the AI Tutor to mark your essay, then rewrite the weakest paragraph yourself.' },
+            { k: 'General', t: 'Use the Weak spots card on the dashboard. It shows the question types where you lose the most marks.' }
+        ];
+        const dlEl = (id) => document.getElementById(id);
+        const dlIndex = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
+        function dlPaintSave() {
+            const card = dlEl('daily-card'), btn = dlEl('dl-save'); if (!card || !btn) return;
+            const w = WOTD[Number(card.dataset.i)]; if (!w) return;
+            const have = !!vocabBank[w.w];
+            btn.disabled = have; btn.innerHTML = have ? '&#10003; In your word bank' : '&#9734; Save word';
+        }
+        async function renderDaily() {
+            const card = dlEl('daily-card'); if (!card) return;
+            const d = dlIndex(), i = d % WOTD.length, w = WOTD[i], t = TIPS[d % TIPS.length];
+            card.dataset.i = String(i);
+            dlEl('dl-w').textContent = w.w; dlEl('dl-pos').textContent = w.pos; dlEl('dl-m').textContent = w.m; dlEl('dl-ex').textContent = '“' + w.ex + '”';
+            dlEl('dl-tk').textContent = t.k; dlEl('dl-t').textContent = t.t;
+            dlEl('dl-say').classList.toggle('hide', !window.speechSynthesis);
+            dlPaintSave();
+            try { await loadVocabBank(); dlPaintSave(); } catch (e) {}
+        }
+        dlEl('dl-say')?.addEventListener('click', () => {
+            const w = WOTD[Number(dlEl('daily-card').dataset.i)]; if (!w) return;
+            try { const s = window.speechSynthesis; s.cancel(); const u = new SpeechSynthesisUtterance(w.w + '. ' + w.ex); u.lang = 'en-GB'; u.rate = 0.9; s.speak(u); } catch (e) {}
+        });
+        dlEl('dl-save')?.addEventListener('click', async () => {
+            const w = WOTD[Number(dlEl('daily-card').dataset.i)]; if (!w) return;
+            try { await loadVocabBank(); } catch (e) {}
+            if (!vocabBank[w.w]) vocabBank[w.w] = srsNew({ m: w.m, ex: w.ex, pos: w.pos, src: 'wotd' });
+            await saveVocabBank(); try { renderVocabBank(); srsBadge(); } catch (e) {}
+            dlPaintSave(); showToast('Saved to your word bank', 'success');
+        });
+
         function renderWeakSpots() {
             const box = document.getElementById('ws-body'); if (!box) return;
             const rows = wsCollect();
@@ -1938,6 +2060,7 @@ To score Band 8.0+ in Writing and Speaking, combine dependent and independent cl
                 document.getElementById('main-scroll-area')?.scrollTo({ top: 0, behavior: 'smooth' });
                 if (!wideLayout.matches) closeMenu();
                 if (btn.getAttribute('data-target') === 'settings') { try { renderOffline(); } catch (e) {} }
+                if (btn.getAttribute('data-target') === 'dashboard') { try { renderDaily(); } catch (e) {} }   // a new day brings a new word
             });
         });
 

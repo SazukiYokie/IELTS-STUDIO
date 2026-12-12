@@ -866,7 +866,7 @@ body.ar-open { overflow: hidden; }
 /* ---- Select text: toolbar, explain sheet, highlights ---- */
 .sel-bar { position: fixed; z-index: 155; display: flex; gap: 0.25rem; padding: 0.3rem; border-radius: 0.85rem; background: var(--lt-card, #0f172a); border: 1px solid rgba(148, 163, 184, 0.4); box-shadow: 0 10px 28px rgba(var(--lt-sh, 0,0,0), calc(0.45 * var(--lt-shk, 1))); -webkit-user-select: none; user-select: none; }
 .sel-bar.hide { display: none; }
-.sel-bar button { display: inline-flex; align-items: center; gap: 0.4rem; border: 0; border-radius: 0.6rem; background: transparent; color: var(--lt-tx1, #f1f5f9); font: 700 0.8rem/1 inherit; padding: 0.55rem 0.8rem; cursor: pointer; font-family: inherit; }
+.sel-bar button { display: inline-flex; align-items: center; gap: 0.4rem; border: 0; border-radius: 0.6rem; background: transparent; color: var(--lt-tx0, #f1f5f9); font-size: 0.8rem; font-weight: var(--lt-fw700, 700); line-height: 1; padding: 0.55rem 0.8rem; cursor: pointer; font-family: inherit; }
 .sel-bar button:hover, .sel-bar button:focus-visible { background: rgba(124, 58, 237, 0.35); outline: none; }
 .sel-bar button.hide { display: none; }
 .ex-pt mark.hl { background: #fde68a; color: #1e293b; border-radius: 3px; padding: 0 1px; cursor: pointer; }
@@ -890,6 +890,20 @@ body.ar-open { overflow: hidden; }
 .wx-foot button { width: 100%; }
 .wx-foot button:disabled { opacity: 0.65; cursor: default; }
 .wx-foot button.hide { display: none; }
+
+/* ---- Word and tip of the day ---- */
+.dl-line { display: flex; align-items: baseline; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.3rem; }
+.dl-w { margin: 0; font-size: 1.5rem; font-weight: var(--lt-fw900, 900); color: var(--lt-tx0, #f8fafc); letter-spacing: -0.01em; }
+.dl-pos { font-size: 0.72rem; font-weight: var(--lt-fw700, 700); text-transform: uppercase; letter-spacing: 0.06em; color: var(--lt-tx4, #94a3b8); }
+.dl-m { margin: 0.2rem 0 0; font-size: 0.95rem; font-weight: var(--lt-fw600, 600); color: var(--lt-tx0, #f1f5f9); }
+.dl-ex { margin: 0.35rem 0 0; font-size: 0.88rem; font-style: italic; color: var(--lt-tx3, #cbd5e1); line-height: 1.5; }
+.dl-btns { display: flex; gap: 0.5rem; margin-top: 0.7rem; flex-wrap: wrap; }
+.dl-btn { display: inline-flex; align-items: center; gap: 0.4rem; border: 1px solid rgba(148, 163, 184, 0.3); background: rgba(148, 163, 184, 0.12); color: var(--lt-tx2, #e2e8f0); border-radius: 999px; font-size: 0.8rem; font-weight: var(--lt-fw700, 700); line-height: 1; font-family: inherit; padding: 0.55rem 0.95rem; cursor: pointer; }
+.dl-btn.hide { display: none; }
+.dl-main { background: linear-gradient(135deg, #7c3aed, #6d28d9); border-color: transparent; color: var(--lt-tx0, #fff); }
+.dl-btn:disabled { opacity: 0.7; cursor: default; }
+.dl-tip { margin-top: 0.85rem; padding-top: 0.8rem; border-top: 1px solid rgba(148, 163, 184, 0.2); }
+.dl-t { margin: 0.35rem 0 0; font-size: 0.9rem; line-height: 1.55; color: var(--lt-tx2, #e2e8f0); }
 
 /* ---- Weak spots card ---- */
 .ws-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.42rem 0; font-size: 0.8rem; }
@@ -1130,6 +1144,7 @@ html[data-theme="light"] :is(
     .ar-btn.hot,
     .wx-retry,
     .wx-foot button,
+    .dl-main,
     .ws-bar i,
     .ws-bar i.mid,
     .ws-bar i.low,
