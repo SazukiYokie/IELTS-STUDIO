@@ -50,7 +50,7 @@
         }
     </script>
 
-    <link rel="stylesheet" href="style.css?v=20261212g">
+    <link rel="stylesheet" href="style.css?v=20261213a">
 </head>
 <body class="flex flex-col antialiased relative text-slate-100 overflow-hidden">
     <a href="#main-scroll-area" class="skip-link" id="skip-link">Skip to main content</a>
@@ -246,6 +246,19 @@
                             <p class="db-eyebrow" style="color:var(--lt-ac-cyan, #22d3ee)"><i class="fa-regular fa-lightbulb"></i> Tip of the day &middot; <span id="dl-tk"></span></p>
                             <p id="dl-t" class="dl-t"></p>
                         </div>
+                    </div>
+
+                    <div class="db-card" id="focus-card" data-state="idle">
+                        <div class="ft-top">
+                            <div>
+                                <p class="db-eyebrow" style="color:var(--lt-ac-emerald, #34d399)"><i class="fa-solid fa-hourglass-half"></i> Focus timer</p>
+                                <p id="ft-clock" class="ft-clock" role="timer" aria-live="off">25:00</p>
+                            </div>
+                            <div class="ft-btns"><button type="button" id="ft-go" class="dl-btn dl-main">Start</button><button type="button" id="ft-reset" class="dl-btn">Reset</button></div>
+                        </div>
+                        <div class="ft-bar" aria-hidden="true"><i id="ft-fill"></i></div>
+                        <div class="ft-presets" role="group" aria-label="Session length"><button type="button" class="dl-btn" data-ft="15">15 min</button><button type="button" class="dl-btn on" data-ft="25">25 min</button><button type="button" class="dl-btn" data-ft="45">45 min</button></div>
+                        <p id="ft-stats" class="ft-stats">Today: 0 min &middot; Last 7 days: 0 min</p>
                     </div>
 
                     <div class="db-card">
@@ -1784,7 +1797,7 @@ To score Band 8.0+ in Writing and Speaking, combine dependent and independent cl
             dlEl('dl-w').textContent = w.w; dlEl('dl-pos').textContent = w.pos; dlEl('dl-m').textContent = w.m; dlEl('dl-ex').textContent = '“' + w.ex + '”';
             dlEl('dl-tk').textContent = t.k; dlEl('dl-t').textContent = t.t;
             dlEl('dl-say').classList.toggle('hide', !window.speechSynthesis);
-            dlPaintSave();
+            dlPaintSave(); try { renderFocus(); } catch (e) {}
             try { await loadVocabBank(); dlPaintSave(); } catch (e) {}
         }
         dlEl('dl-say')?.addEventListener('click', () => {
@@ -1798,6 +1811,82 @@ To score Band 8.0+ in Writing and Speaking, combine dependent and independent cl
             await saveVocabBank(); try { renderVocabBank(); srsBadge(); } catch (e) {}
             dlPaintSave(); showToast('Saved to your word bank', 'success');
         });
+
+        // ===== Focus timer: count down a study session; the minutes you really studied are saved per day =====
+        const FT = { len: 1500, left: 1500, endAt: 0, t0: 0, tick: null, uid: '', days: {}, loaded: '', synced: '', syncedAt: 0, title: '' };
+        const ftKey = (uid) => 'IELTS_FOCUS_' + uid;
+        const ftFmt = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+        const ftMin = (sec) => { const m = Math.floor(sec / 60); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : ''); };
+        function ftSaveLocal(uid) {
+            try {
+                const keep = Object.keys(FT.days).sort().slice(-90), o = {}; keep.forEach(k => { o[k] = FT.days[k]; }); FT.days = o;
+                localStorage.setItem(ftKey(uid), JSON.stringify(o));
+            } catch (e) {}
+        }
+        function ftPaintStats() {
+            const el = dlEl('ft-stats'); if (!el) return;
+            let week = 0; for (let i = 0; i < 7; i++) week += FT.days[srsDay(i)] || 0;
+            el.textContent = `Today: ${ftMin(FT.days[srsDay()] || 0)} · Last 7 days: ${ftMin(week)}`;
+        }
+        async function ftSync(uid) {   // other devices may have counted minutes too: keep the larger number for each day
+            if (FT.synced === uid && Date.now() - FT.syncedAt < 60000) return; FT.synced = uid; FT.syncedAt = Date.now();
+            try {
+                const snap = await getDoc(doc(db, 'users', uid, 'stats', 'focus'));
+                const remote = (snap.exists() && snap.data().days) || {};
+                if (!auth.currentUser || auth.currentUser.uid !== uid) return;
+                Object.keys(remote).forEach(k => { const v = Number(remote[k]) || 0; if (v > (FT.days[k] || 0)) FT.days[k] = v; });
+                ftSaveLocal(uid); ftPaintStats();
+            } catch (e) { FT.synced = ''; }
+        }
+        function ftAdd(sec) {
+            const u = auth.currentUser; if (!u || u.uid !== FT.uid) return;
+            sec = Math.max(0, Math.min(Math.round(sec), 3 * 3600)); if (!sec) return;
+            const d = srsDay(); FT.days[d] = (FT.days[d] || 0) + sec; ftSaveLocal(u.uid); ftPaintStats();
+            setDoc(doc(db, 'users', u.uid, 'stats', 'focus'), { days: { [d]: increment(sec) } }, { merge: true }).catch(() => {});
+        }
+        function ftRestoreTitle() { if (FT.title) { document.title = FT.title; FT.title = ''; } }
+        function ftPaint() {
+            const c = dlEl('ft-clock'); if (!c) return;
+            const run = !!FT.tick, left = run ? Math.max(0, Math.ceil((FT.endAt - Date.now()) / 1000)) : FT.left;
+            const t = ftFmt(left); if (c.textContent !== t) c.textContent = t;
+            dlEl('ft-fill').style.width = Math.round((1 - left / FT.len) * 100) + '%';
+            dlEl('ft-go').textContent = run ? 'Pause' : (FT.left < FT.len ? 'Resume' : 'Start');
+            dlEl('focus-card').dataset.state = run ? 'run' : 'idle';
+            document.querySelectorAll('#focus-card [data-ft]').forEach(b => { b.classList.toggle('on', Number(b.dataset.ft) * 60 === FT.len); b.disabled = run || FT.left < FT.len; });
+            if (run) document.title = t + ' · Focus';
+        }
+        function ftDrop() { clearInterval(FT.tick); FT.tick = null; FT.left = FT.len; ftRestoreTitle(); ftPaint(); }
+        function ftTick() {
+            const u = auth.currentUser;
+            if (!u || u.uid !== FT.uid) return ftDrop();   // signed out or another account: the session is not counted for anyone
+            if (FT.endAt - Date.now() <= 0) return ftFinish();
+            ftPaint();
+        }
+        function ftFinish() {
+            const spent = FT.left; clearInterval(FT.tick); FT.tick = null; ftAdd(spent); FT.left = FT.len; ftRestoreTitle(); ftPaint();
+            p2Beep('end'); showToast(`Focus session done. +${Math.round(spent / 60)} min`, 'success');
+        }
+        function ftPause() {
+            const spent = Math.min((Date.now() - FT.t0) / 1000, FT.left);
+            clearInterval(FT.tick); FT.tick = null; ftAdd(spent); FT.left = Math.max(1, Math.round(FT.left - spent)); ftRestoreTitle(); ftPaint();
+        }
+        function ftToggle() {
+            const u = auth.currentUser; if (!u) return;
+            if (FT.tick) return ftPause();
+            FT.uid = u.uid; FT.t0 = Date.now(); FT.endAt = FT.t0 + FT.left * 1000; FT.title = FT.title || document.title;
+            p2Beep('prime'); FT.tick = setInterval(ftTick, 500); ftPaint();
+        }
+        function renderFocus() {
+            if (!dlEl('focus-card')) return;
+            const u = auth.currentUser;
+            if (u && FT.loaded !== u.uid) { FT.loaded = u.uid; FT.synced = ''; try { FT.days = JSON.parse(localStorage.getItem(ftKey(u.uid)) || '{}') || {}; } catch (e) { FT.days = {}; } }
+            if (!u) { FT.loaded = ''; FT.days = {}; }
+            ftPaintStats(); ftPaint();
+            if (u) ftSync(u.uid);
+        }
+        dlEl('ft-go')?.addEventListener('click', ftToggle);
+        dlEl('ft-reset')?.addEventListener('click', () => { if (FT.tick) ftPause(); FT.left = FT.len; ftPaint(); });
+        document.querySelectorAll('#focus-card [data-ft]').forEach(b => b.addEventListener('click', () => { if (FT.tick || FT.left < FT.len) return; FT.len = FT.left = Number(b.dataset.ft) * 60; ftPaint(); }));
 
         function renderWeakSpots() {
             const box = document.getElementById('ws-body'); if (!box) return;

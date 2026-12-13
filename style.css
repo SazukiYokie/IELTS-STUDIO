@@ -920,6 +920,19 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, summary:fo
     *:not(.fa-spin), *:not(.fa-spin)::before, *:not(.fa-spin)::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
 
+/* ---- Focus timer ---- */
+.ft-top { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.ft-clock { margin: 0.2rem 0 0; font-size: 2.3rem; font-weight: var(--lt-fw900, 900); line-height: 1; font-variant-numeric: tabular-nums; color: var(--lt-tx0, #f8fafc); letter-spacing: -0.01em; }
+.ft-btns { display: flex; gap: 0.5rem; }
+.ft-bar { height: 6px; border-radius: 999px; background: var(--lt-track, rgba(148, 163, 184, 0.22)); overflow: hidden; margin-top: 0.8rem; }
+.ft-bar i { display: block; height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, #34d399, #22d3ee); transition: width 0.45s linear; }
+.ft-presets { display: flex; gap: 0.4rem; margin-top: 0.7rem; flex-wrap: wrap; }
+.ft-presets .dl-btn { padding: 0.45rem 0.8rem; font-size: 0.78rem; }
+.dl-btn.on { border-color: #34d399; background: rgba(52, 211, 153, 0.16); color: var(--lt-ac-emerald, #6ee7b7); }
+.dl-btn:disabled.on { opacity: 1; }
+.ft-stats { margin: 0.65rem 0 0; font-size: 0.8rem; color: var(--lt-tx4, #94a3b8); }
+#focus-card[data-state="run"] { border-color: rgba(52, 211, 153, 0.5); }
+
 /* ---- Weak spots card ---- */
 .ws-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.42rem 0; font-size: 0.8rem; }
 .ws-name { flex: 0 0 9.2rem; min-width: 0; color: var(--lt-tx2, #e2e8f0); font-weight: var(--lt-fw700, 700); line-height: 1.25; }
@@ -1161,6 +1174,7 @@ html[data-theme="light"] :is(
     .wx-foot button,
     .dl-main,
     .skip-link,
+    .ft-bar i,
     .ws-bar i,
     .ws-bar i.mid,
     .ws-bar i.low,
