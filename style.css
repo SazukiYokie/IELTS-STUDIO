@@ -832,10 +832,6 @@ html[data-theme="light"] .theme-btn { color: #d97706; }
 .p2-card[data-phase="done"] .p2-notes { display: none; }
 
 /* ---- Offline card + bar button ---- */
-.off-list { list-style: none; margin: 0.1rem 0 0.5rem; padding: 0; display: grid; gap: 0.35rem; font-size: 0.82rem; color: var(--lt-tx3, #cbd5e1); }
-.off-list li.ok { color: var(--lt-tx2, #e2e8f0); }
-.off-list li.ok::first-letter { color: #34d399; font-weight: 800; }
-.off-list li.no { color: var(--lt-tx4, #94a3b8); }
 .offline-bar button { margin-left: 0.4rem; background: rgba(var(--lt-ink, 255,255,255), 0.16); color: inherit; border: 1px solid rgba(var(--lt-ink, 255,255,255), 0.35); border-radius: 0.5rem; padding: 0.1rem 0.55rem; font-weight: var(--lt-fw700, 700); font-size: inherit; cursor: pointer; font-family: inherit; }
 
 /* ---- Tutor answer: action buttons, full-screen reader, PDF ---- */
@@ -891,19 +887,8 @@ body.ar-open { overflow: hidden; }
 .wx-foot button:disabled { opacity: 0.65; cursor: default; }
 .wx-foot button.hide { display: none; }
 
-/* ---- Word and tip of the day ---- */
-.dl-line { display: flex; align-items: baseline; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.3rem; }
-.dl-w { margin: 0; font-size: 1.5rem; font-weight: var(--lt-fw900, 900); color: var(--lt-tx0, #f8fafc); letter-spacing: -0.01em; }
-.dl-pos { font-size: 0.72rem; font-weight: var(--lt-fw700, 700); text-transform: uppercase; letter-spacing: 0.06em; color: var(--lt-tx4, #94a3b8); }
-.dl-m { margin: 0.2rem 0 0; font-size: 0.95rem; font-weight: var(--lt-fw600, 600); color: var(--lt-tx0, #f1f5f9); }
-.dl-ex { margin: 0.35rem 0 0; font-size: 0.88rem; font-style: italic; color: var(--lt-tx3, #cbd5e1); line-height: 1.5; }
-.dl-btns { display: flex; gap: 0.5rem; margin-top: 0.7rem; flex-wrap: wrap; }
-.dl-btn { display: inline-flex; align-items: center; gap: 0.4rem; border: 1px solid rgba(148, 163, 184, 0.3); background: rgba(148, 163, 184, 0.12); color: var(--lt-tx2, #e2e8f0); border-radius: 999px; font-size: 0.8rem; font-weight: var(--lt-fw700, 700); line-height: 1; font-family: inherit; padding: 0.55rem 0.95rem; cursor: pointer; }
-.dl-btn.hide { display: none; }
-.dl-main { background: linear-gradient(135deg, #7c3aed, #6d28d9); border-color: transparent; color: var(--lt-tx0, #fff); }
-.dl-btn:disabled { opacity: 0.7; cursor: default; }
-.dl-tip { margin-top: 0.85rem; padding-top: 0.8rem; border-top: 1px solid rgba(148, 163, 184, 0.2); }
-.dl-t { margin: 0.35rem 0 0; font-size: 0.9rem; line-height: 1.55; color: var(--lt-tx2, #e2e8f0); }
+/* ---- Tip of the day ---- */
+.dl-t { margin: 0.35rem 0 0; font-size: 0.92rem; line-height: 1.55; color: var(--lt-tx2, #e2e8f0); }
 
 /* ---- Share / CSV buttons ---- */
 .rp-btns { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-left: auto; }
@@ -919,19 +904,6 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, summary:fo
 @media (prefers-reduced-motion: reduce) {
     *:not(.fa-spin), *:not(.fa-spin)::before, *:not(.fa-spin)::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
-
-/* ---- Focus timer ---- */
-.ft-top { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
-.ft-clock { margin: 0.2rem 0 0; font-size: 2.3rem; font-weight: var(--lt-fw900, 900); line-height: 1; font-variant-numeric: tabular-nums; color: var(--lt-tx0, #f8fafc); letter-spacing: -0.01em; }
-.ft-btns { display: flex; gap: 0.5rem; }
-.ft-bar { height: 6px; border-radius: 999px; background: var(--lt-track, rgba(148, 163, 184, 0.22)); overflow: hidden; margin-top: 0.8rem; }
-.ft-bar i { display: block; height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, #34d399, #22d3ee); transition: width 0.45s linear; }
-.ft-presets { display: flex; gap: 0.4rem; margin-top: 0.7rem; flex-wrap: wrap; }
-.ft-presets .dl-btn { padding: 0.45rem 0.8rem; font-size: 0.78rem; }
-.dl-btn.on { border-color: #34d399; background: rgba(52, 211, 153, 0.16); color: var(--lt-ac-emerald, #6ee7b7); }
-.dl-btn:disabled.on { opacity: 1; }
-.ft-stats { margin: 0.65rem 0 0; font-size: 0.8rem; color: var(--lt-tx4, #94a3b8); }
-#focus-card[data-state="run"] { border-color: rgba(52, 211, 153, 0.5); }
 
 /* ---- Weak spots card ---- */
 .ws-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.42rem 0; font-size: 0.8rem; }
@@ -1172,9 +1144,7 @@ html[data-theme="light"] :is(
     .ar-btn.hot,
     .wx-retry,
     .wx-foot button,
-    .dl-main,
     .skip-link,
-    .ft-bar i,
     .ws-bar i,
     .ws-bar i.mid,
     .ws-bar i.low,
