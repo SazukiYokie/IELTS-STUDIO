@@ -50,7 +50,7 @@
         }
     </script>
 
-    <link rel="stylesheet" href="style.css?v=20261215b">
+    <link rel="stylesheet" href="style.css?v=20261215c">
 </head>
 <body class="flex flex-col antialiased relative text-slate-100 overflow-hidden">
     <a href="#main-scroll-area" class="skip-link" id="skip-link">Skip to main content</a>
@@ -5779,14 +5779,32 @@ Then a markdown table (Criterion | Band | Comment), "Strengths" (2 bullets), "Ma
         const pcKey = (uid) => `IELTS_PRACTICE_${uid}`;
         function pcShuffleOpts(it) { const o = qzShuffle(it.options.map((x, k) => ({ x, r: k === it.ans }))); it.options = o.map(z => z.x); it.ans = o.findIndex(z => z.r); return it; }
 
+        const pcPick = (a) => a[Math.floor(Math.random() * a.length)];
         function pcTopics() {
-            const T = PC_TYPES[pc.type];
+            const T = PC_TYPES[pc.type] || PC_TYPES.mcq;
             if (T.focus) {
-                if (pc.focus === 'grammar') return ['Any grammar', ...PC_GRAMMAR_TOPICS];
-                if (pc.focus === 'vocab') return ['Any vocabulary', ...PC_THEMES, ...Object.keys(PC_VOCAB_KINDS)];
+                if (pc.focus === 'grammar') return ['Random', 'Any grammar', ...PC_GRAMMAR_TOPICS];
+                if (pc.focus === 'vocab') return ['Random', 'Any vocabulary', ...PC_THEMES, ...Object.keys(PC_VOCAB_KINDS)];
+                if (pc.focus === 'random') return ['Random'];
                 return null;
             }
-            return ['Surprise me', ...PC_THEMES];
+            return ['Random', ...PC_THEMES];
+        }
+        // Turns every "Random" choice into a real one for this test (all = shuffle everything)
+        function pcResolve(all) {
+            const o = { type: pc.type, focus: pc.focus, topic: pc.topic, len: pc.len };
+            let type = (all || pc.type === 'random') ? pcPick(Object.keys(PC_TYPES)) : pc.type;
+            const T = PC_TYPES[type];
+            let focus = (all || pc.focus === 'random') ? pcPick(['grammar', 'vocab', 'both']) : pc.focus;
+            let topic = '';
+            if (T.focus) {
+                const list = focus === 'grammar' ? PC_GRAMMAR_TOPICS : focus === 'vocab' ? [...PC_THEMES, ...Object.keys(PC_VOCAB_KINDS)] : [];
+                const own = !all && pc.topic !== 'Random' && (list.includes(pc.topic) || /^Any/.test(pc.topic) && (focus === 'grammar') === /grammar/.test(pc.topic));
+                topic = focus === 'both' ? '' : own ? pc.topic : pcPick(list);
+            } else topic = (!all && PC_THEMES.includes(pc.topic)) ? pc.topic : pcPick(PC_THEMES);
+            const len = (all || pc.len < 0) ? Math.floor(Math.random() * 3) : pc.len;
+            Object.assign(pc, { type, focus, topic, len });
+            return o;
         }
         function pcFocusText(focus, topic) {
             if (focus === 'grammar') {
@@ -5803,23 +5821,26 @@ Then a markdown table (Criterion | Band | Comment), "Strengths" (2 bullets), "Ma
         // ----- Setup screen -----
         function pcRenderSetup() {
             const box = qzEl('pc-setup'); if (!box) return;
-            const T = PC_TYPES[pc.type], topics = pcTopics();
-            if (topics && !topics.includes(pc.topic)) pc.topic = topics[0];
-            const n = T.len[pc.len];
+            const T = PC_TYPES[pc.type] || PC_TYPES.mcq, topics = pcTopics();
+            if (topics && !topics.includes(pc.topic)) pc.topic = topics[1] || topics[0];
+            const n = T.len[pc.len < 0 ? 1 : pc.len];
+            const goTxt = (pc.type === 'random' || pc.len < 0) ? 'Make my test' : `Make my test (${n} questions)`;
             box.innerHTML = `<div class="sx-label">Test type</div>
-                <div class="pc-types">${Object.keys(PC_TYPES).map(k => `<button type="button" class="pc-type${k === pc.type ? ' on' : ''}" data-t="${k}"><i class="fa-solid ${PC_TYPES[k].icon}"></i><b>${PC_TYPES[k].label}</b><small>${PC_TYPES[k].desc}</small></button>`).join('')}</div>
+                <div class="pc-types">${Object.keys(PC_TYPES).map(k => `<button type="button" class="pc-type${k === pc.type ? ' on' : ''}" data-t="${k}"><i class="fa-solid ${PC_TYPES[k].icon}"></i><b>${PC_TYPES[k].label}</b><small>${PC_TYPES[k].desc}</small></button>`).join('')}<button type="button" class="pc-type pc-rand${pc.type === 'random' ? ' on' : ''}" data-t="random"><i class="fa-solid fa-shuffle"></i><b>Random type</b><small>Pick any test type for me</small></button></div>
                 ${T.focus ? '<div class="sx-label">Focus</div><div class="qz-chips" id="pc-focus"></div>' : ''}
                 ${topics ? `<div class="sx-label">${T.focus ? 'Topic' : 'Theme'}</div><div class="qz-chips" id="pc-topics"></div>` : ''}
-                ${T.fixed ? '' : '<div class="sx-label">Length</div><div class="qz-chips" id="pc-len"></div>'}
-                <button type="button" id="pc-go" class="sx-btn sx-btn-main"><i class="fa-solid fa-wand-magic-sparkles"></i>Make my test (${n} questions)</button>
+                ${T.fixed && pc.type !== 'random' ? '' : '<div class="sx-label">Length</div><div class="qz-chips" id="pc-len"></div>'}
+                <button type="button" id="pc-go" class="sx-btn sx-btn-main"><i class="fa-solid fa-wand-magic-sparkles"></i>${goTxt}</button>
+                <button type="button" id="pc-shuffle" class="sx-btn sx-btn-ghost" style="width:100%"><i class="fa-solid fa-shuffle"></i>Shuffle everything and start</button>
                 <p class="sx-note">A new test is written by the AI every time. Aimed at MOEYS Grade 12 level.</p>
                 <div id="pc-hist"></div>`;
             box.querySelectorAll('.pc-type').forEach(b => b.addEventListener('click', () => { pc.type = b.dataset.t; pcRenderSetup(); }));
-            const FOC = { Grammar: 'grammar', Vocabulary: 'vocab', 'Grammar + vocabulary': 'both' }, FOCR = { grammar: 'Grammar', vocab: 'Vocabulary', both: 'Grammar + vocabulary' };
+            const FOC = { Random: 'random', Grammar: 'grammar', Vocabulary: 'vocab', 'Grammar + vocabulary': 'both' }, FOCR = { random: 'Random', grammar: 'Grammar', vocab: 'Vocabulary', both: 'Grammar + vocabulary' };
             if (T.focus) qzChips('pc-focus', Object.keys(FOC), FOCR[pc.focus], (t) => { pc.focus = FOC[t]; pcRenderSetup(); });
             if (topics) qzChips('pc-topics', topics, pc.topic, (t) => { pc.topic = t; });
-            if (!T.fixed) qzChips('pc-len', ['Short', 'Standard', 'Long'], ['Short', 'Standard', 'Long'][pc.len], (t) => { pc.len = ['Short', 'Standard', 'Long'].indexOf(t); const g = qzEl('pc-go'); if (g && !pc.building) g.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles"></i>Make my test (${PC_TYPES[pc.type].len[pc.len]} questions)`; });
+            if (!T.fixed || pc.type === 'random') qzChips('pc-len', ['Random', 'Short', 'Standard', 'Long'], pc.len < 0 ? 'Random' : ['Short', 'Standard', 'Long'][pc.len], (t) => { pc.len = ['Short', 'Standard', 'Long'].indexOf(t); pcRenderSetup(); });
             qzEl('pc-go').addEventListener('click', () => pcMake());
+            qzEl('pc-shuffle').addEventListener('click', () => pcMake(null, true));
             pcRenderHist();
         }
 
@@ -6043,9 +6064,10 @@ Then a markdown table (Criterion | Band | Comment), "Strengths" (2 bullets), "Ma
             if (fb) showToast('The AI is busy, so this is a ready-made set.', 'info');
             return { title, sections, meta };
         }
-        async function pcMake(btn) {
+        async function pcMake(btn, all) {
             if (pc.building || aiBusyGuard()) return;
-            btn = btn || qzEl('pc-go');
+            btn = btn || qzEl(all ? 'pc-shuffle' : 'pc-go');
+            const saved = pcResolve(all);
             pc.building = true;
             const orig = btn ? btn.innerHTML : '';
             const say = (t) => { if (btn) btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i>${t}`; };
@@ -6055,7 +6077,7 @@ Then a markdown table (Criterion | Band | Comment), "Strengths" (2 bullets), "Ma
                 const t = await pcBuildTest(say);
                 if (t) pcShow(t); else showToast('⚠ ' + aiProblemText() + ' Please try again in a moment.', 'error');
             } catch (e) { showToast('Could not make the test. Please try again.', 'error'); }
-            finally { pc.building = false; if (btn && btn.isConnected) { btn.disabled = false; btn.innerHTML = orig; } }
+            finally { Object.assign(pc, saved); pc.building = false; if (btn && btn.isConnected) { btn.disabled = false; btn.innerHTML = orig; } }
         }
 
         // ----- The paper -----
