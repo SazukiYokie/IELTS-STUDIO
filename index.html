@@ -50,7 +50,7 @@
         }
     </script>
 
-    <link rel="stylesheet" href="style.css?v=20261215g">
+    <link rel="stylesheet" href="style.css?v=20261215h">
 </head>
 <body class="flex flex-col antialiased relative text-slate-100 overflow-hidden">
     <a href="#main-scroll-area" class="skip-link" id="skip-link">Skip to main content</a>
@@ -834,20 +834,35 @@
         function fxApply() { document.documentElement.setAttribute('data-fx', FXS.anim ? 'on' : 'off'); }
         fxApply();
         // each sound is a few notes: [start seconds, pitch Hz, length seconds, wave, loudness, optional pitch to slide to]
+        // wave 'noise' is a soft whoosh (pitch = where the filter starts / ends); 'bell' is a tone with a shimmering overtone
         const SFX_DEFS = {
-            tap: [[0, 760, 0.03, 'sine', 0.035]],
-            nav: [[0, 500, 0.05, 'triangle', 0.06], [0.04, 740, 0.06, 'triangle', 0.05]],
-            pop: [[0, 520, 0.07, 'sine', 0.08, 980]],
-            ok: [[0, 660, 0.09, 'sine', 0.14], [0.08, 880, 0.16, 'sine', 0.14]],
-            bad: [[0, 240, 0.16, 'sawtooth', 0.07, 170], [0.12, 180, 0.22, 'sawtooth', 0.06, 120]],
-            done: [[0, 523, 0.1, 'triangle', 0.12], [0.1, 659, 0.1, 'triangle', 0.12], [0.2, 784, 0.22, 'triangle', 0.12]],
-            streak: [[0, 440, 0.08, 'triangle', 0.12], [0.08, 554, 0.08, 'triangle', 0.12], [0.16, 659, 0.08, 'triangle', 0.12], [0.24, 880, 0.26, 'triangle', 0.13]],
-            win: [[0, 523, 0.12, 'triangle', 0.14], [0.1, 659, 0.12, 'triangle', 0.14], [0.2, 784, 0.12, 'triangle', 0.14], [0.3, 1047, 0.4, 'triangle', 0.15], [0.3, 1319, 0.4, 'sine', 0.06]]
+            tap: [[0, 880, 0.035, 'sine', 0.04], [0, 1760, 0.02, 'sine', 0.012]],
+            nav: [[0, 300, 0.16, 'noise', 0.05, 1800], [0.05, 620, 0.09, 'triangle', 0.05, 840]],
+            pop: [[0, 520, 0.08, 'sine', 0.09, 1040], [0.05, 1040, 0.05, 'sine', 0.03]],
+            ok: [[0, 784, 0.12, 'bell', 0.12], [0.09, 1175, 0.28, 'bell', 0.12]],
+            bad: [[0, 196, 0.2, 'triangle', 0.1, 140], [0.1, 147, 0.28, 'triangle', 0.08, 110]],
+            done: [[0, 523, 0.12, 'bell', 0.1], [0.11, 659, 0.12, 'bell', 0.1], [0.22, 784, 0.3, 'bell', 0.11]],
+            streak: [[0, 440, 0.09, 'bell', 0.1], [0.08, 554, 0.09, 'bell', 0.1], [0.16, 659, 0.09, 'bell', 0.1], [0.24, 880, 0.34, 'bell', 0.11]],
+            win: [[0, 523, 0.12, 'bell', 0.12], [0.09, 659, 0.12, 'bell', 0.12], [0.18, 784, 0.12, 'bell', 0.12], [0.27, 1047, 0.14, 'bell', 0.12], [0.4, 1319, 0.55, 'bell', 0.13], [0.4, 784, 0.55, 'sine', 0.05]],
+            perfect: [[0, 523, 0.1, 'bell', 0.12], [0.08, 659, 0.1, 'bell', 0.12], [0.16, 784, 0.1, 'bell', 0.12], [0.24, 1047, 0.1, 'bell', 0.12], [0.32, 1319, 0.1, 'bell', 0.12], [0.4, 1568, 0.7, 'bell', 0.14], [0.4, 1047, 0.7, 'sine', 0.06], [0.4, 523, 0.7, 'sine', 0.06], [0.05, 200, 0.5, 'noise', 0.04, 4000]]
         };
-        const SFX_W = { tap: 1, nav: 1, pop: 1, ok: 2, bad: 2, done: 3, streak: 3, win: 4 };
+        const SFX_W = { tap: 1, nav: 1, pop: 1, ok: 2, bad: 2, done: 3, streak: 3, win: 4, perfect: 5 };
         function fxCtx() {
             const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
-            if (!FXS.ctx) { FXS.ctx = new AC(); FXS.master = FXS.ctx.createGain(); FXS.master.gain.value = 0.7; FXS.master.connect(FXS.ctx.destination); }
+            if (!FXS.ctx) {
+                const c = FXS.ctx = new AC();
+                FXS.master = c.createGain(); FXS.master.gain.value = 0.75;
+                let comp = c.destination;   // a compressor keeps layered notes from clipping; plain output if it is missing
+                try { comp = c.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 4; comp.connect(c.destination); } catch (e) { comp = c.destination; }
+                FXS.master.connect(comp);
+                try {   // a small room: a short fading burst of noise gives the sounds a soft tail
+                    const len = Math.round(c.sampleRate * 0.9), buf = c.createBuffer(2, len, c.sampleRate);
+                    for (let ch = 0; ch < 2; ch++) { const d = buf.getChannelData(ch); for (let k = 0; k < len; k++) d[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / len, 2.6); }
+                    const conv = c.createConvolver(); conv.buffer = buf; const wet = c.createGain(); wet.gain.value = 0.28;
+                    FXS.master.connect(conv); conv.connect(wet); wet.connect(comp);
+                    FXS.noise = c.createBuffer(1, c.sampleRate, c.sampleRate); const nd = FXS.noise.getChannelData(0); for (let k = 0; k < nd.length; k++) nd[k] = Math.random() * 2 - 1;
+                } catch (e) {}
+            }
             if (FXS.ctx.state === 'suspended') FXS.ctx.resume().catch(() => {});
             return FXS.ctx;
         }
@@ -860,15 +875,51 @@
             try {
                 const c = fxCtx(); if (!c) return;
                 SFX_DEFS[name].forEach(([at, f, d, w, v, to]) => {
-                    const o = c.createOscillator(), g = c.createGain(), t0 = c.currentTime + at;
-                    o.type = w; o.frequency.setValueAtTime(f, t0); if (to) o.frequency.exponentialRampToValueAtTime(to, t0 + d);
-                    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(v, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
-                    o.connect(g); g.connect(FXS.master); o.start(t0); o.stop(t0 + d + 0.03);
+                    const t0 = c.currentTime + at, g = c.createGain();
+                    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(v, t0 + (w === 'noise' ? d * 0.4 : 0.012)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+                    if (w === 'noise' && FXS.noise) {
+                        const s = c.createBufferSource(), fl = c.createBiquadFilter(); s.buffer = FXS.noise; fl.type = 'bandpass'; fl.Q.value = 1.2;
+                        fl.frequency.setValueAtTime(f, t0); fl.frequency.exponentialRampToValueAtTime(to || f, t0 + d);
+                        s.connect(fl); fl.connect(g); g.connect(FXS.master); s.start(t0); s.stop(t0 + d + 0.03); return;
+                    }
+                    const parts = w === 'bell' ? [[1, 1, 'sine'], [2.76, 0.22, 'sine'], [4.1, 0.08, 'sine']] : [[1, 1, w]];
+                    parts.forEach(([m, a, wt]) => {
+                        const o = c.createOscillator(), pg = c.createGain();
+                        o.type = wt; o.frequency.setValueAtTime(f * m, t0); if (to) o.frequency.exponentialRampToValueAtTime(to * m, t0 + d);
+                        pg.gain.value = a; o.connect(pg); pg.connect(g); o.start(t0); o.stop(t0 + d + 0.03);
+                    });
+                    g.connect(FXS.master);
                 });
             } catch (e) {}
         }
+        // little sparks that fly out of a point (used when an answer is right)
+        const fxSp = [];
+        function fxSparks(x, y, n = 10, col) {
+            if (!fxMotionOK()) return;
+            let cv = document.getElementById('fx-sparks');
+            if (!cv) { cv = document.createElement('canvas'); cv.id = 'fx-sparks'; cv.setAttribute('aria-hidden', 'true'); cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9100'; document.body.appendChild(cv); }
+            const dpr = Math.min(2, window.devicePixelRatio || 1);
+            if (cv.width !== Math.round(innerWidth * dpr)) { cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr); }
+            const cols = col ? [col] : ['#fbbf24', '#34d399', '#22d3ee', '#fb923c', '#f9a8d4'];
+            const was = fxSp.length;
+            for (let k = 0; k < n; k++) { const a = Math.random() * 6.283, s = (1.5 + Math.random() * 3.5) * dpr; fxSp.push({ x: x * dpr, y: y * dpr, vx: Math.cos(a) * s, vy: Math.sin(a) * s - dpr, life: 1, r: (1.5 + Math.random() * 2.2) * dpr, c: cols[k % cols.length] }); }
+            if (was) return;
+            const g = cv.getContext('2d');
+            (function frame() {
+                g.clearRect(0, 0, cv.width, cv.height);
+                for (let k = fxSp.length - 1; k >= 0; k--) {
+                    const p = fxSp[k]; p.x += p.vx; p.y += p.vy; p.vy += 0.09 * dpr; p.vx *= 0.97; p.life -= 0.022;
+                    if (p.life <= 0) { fxSp.splice(k, 1); continue; }
+                    g.globalAlpha = p.life; g.fillStyle = p.c; g.beginPath();
+                    for (let q = 0; q < 4; q++) { const ang = q * 1.5708 + p.life * 3, rr = q % 2 ? p.r * 0.4 : p.r * 1.6; g.lineTo(p.x + Math.cos(ang) * rr, p.y + Math.sin(ang) * rr); }
+                    g.fill();
+                }
+                g.globalAlpha = 1;
+                if (fxSp.length) requestAnimationFrame(frame); else cv.remove();
+            })();
+        }
         // a sound for the end of a quiz or test, and confetti when it went well
-        function sfxScore(pct) { sfx(pct >= 85 ? 'win' : 'done'); if (pct >= 85) confetti(70); }
+        function sfxScore(pct) { sfx(pct === 100 ? 'perfect' : pct >= 85 ? 'win' : 'done'); if (pct >= 85) confetti(70); }
         function confetti(n = 90) {
             if (window.__fxLog) window.__fxLog.push('confetti');
             if (!fxMotionOK()) return;
@@ -876,13 +927,13 @@
             if (!cv) { cv = document.createElement('canvas'); cv.id = 'fx-canvas'; cv.setAttribute('aria-hidden', 'true'); document.body.appendChild(cv); }
             const dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.width = Math.round(innerWidth * dpr), H = cv.height = Math.round(innerHeight * dpr), g = cv.getContext('2d');
             const cols = ['#a78bfa', '#22d3ee', '#34d399', '#fbbf24', '#fb7185', '#60a5fa'];
-            const ps = Array.from({ length: Math.min(n, 140) }, () => ({ x: W / 2 + (Math.random() - 0.5) * W * 0.35, y: H * 0.38, vx: (Math.random() - 0.5) * 15 * dpr, vy: (-Math.random() * 14 - 4) * dpr, gr: 0.4 * dpr, w: (5 + Math.random() * 6) * dpr, h: (3 + Math.random() * 5) * dpr, r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.4, c: cols[Math.floor(Math.random() * cols.length)] }));
+            const ps = Array.from({ length: Math.min(n, 140) }, () => ({ x: W / 2 + (Math.random() - 0.5) * W * 0.35, y: H * 0.38, vx: (Math.random() - 0.5) * 15 * dpr, vy: (-Math.random() * 14 - 4) * dpr, gr: 0.4 * dpr, w: (5 + Math.random() * 6) * dpr, h: (3 + Math.random() * 5) * dpr, r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.4, c: cols[Math.floor(Math.random() * cols.length)], s: Math.random() < 0.3 }));
             const t0 = performance.now();
             (function frame(t) {
                 const el = t - t0; g.clearRect(0, 0, W, H); let alive = 0;
                 ps.forEach(p => {
                     p.vy += p.gr; p.vx *= 0.994; p.x += p.vx; p.y += p.vy; p.r += p.vr; if (p.y < H + 30) alive++;
-                    g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.fillStyle = p.c; g.globalAlpha = el > 1800 ? Math.max(0, 1 - (el - 1800) / 700) : 1; g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); g.restore();
+                    g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.fillStyle = p.c; g.globalAlpha = el > 1800 ? Math.max(0, 1 - (el - 1800) / 700) : 1; if (p.s) { g.beginPath(); g.arc(0, 0, p.w / 2, 0, 6.283); g.fill(); } else g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); g.restore();
                 });
                 if (el < 2500 && alive) requestAnimationFrame(frame); else { g.clearRect(0, 0, W, H); cv.remove(); }
             })(t0);
@@ -6201,6 +6252,7 @@ Then a markdown table (Criterion | Band | Comment), "Strengths" (2 bullets), "Ma
                 <button type="button" class="sx-btn sx-btn-main" id="pc-check">Check my answers</button>`;
             stage.querySelectorAll('.pc-q').forEach((q, i) => q.style.setProperty('--i', Math.min(i, 10)));
             qzEl('pc-setup').classList.add('hide'); stage.classList.remove('hide');
+            try { sfx('pop'); } catch (e) {}
             try { stage.scrollIntoView({ block: 'start' }); window.scrollTo(0, 0); } catch (e) {}
             try { document.querySelector('main')?.scrollTo?.(0, 0); } catch (e) {}
         }
@@ -6268,6 +6320,11 @@ Then a markdown table (Criterion | Band | Comment), "Strengths" (2 bullets), "Ma
             const bar = qzEl('pc-bar'); if (bar) bar.classList.add('hide');
             qzEl('pc-check')?.classList.add('hide');
             try { countUp(qzEl('pc-sc'), 700); } catch (e) {}
+            try {   // sparks fly from the answers that were right, one after another
+                const oks = [...stage.querySelectorAll('.pc-q.ok .pc-n, .pc-gap.ok')].slice(0, 8);
+                oks.forEach((el, i) => setTimeout(() => { const r = el.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) fxSparks(r.left + r.width / 2, r.top + r.height / 2, 9); }, 250 + i * 110));
+                const sc = qzEl('pc-sc').getBoundingClientRect(); if (pct >= 60) setTimeout(() => fxSparks(sc.left + sc.width / 2, sc.top + sc.height / 2, 22), 500);
+            } catch (e) {}
             try { qzEl('pc-result').scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {}
         }
         function pcRetry() {
