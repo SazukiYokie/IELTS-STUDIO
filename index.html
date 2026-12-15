@@ -50,7 +50,7 @@
         }
     </script>
 
-    <link rel="stylesheet" href="style.css?v=20261215c">
+    <link rel="stylesheet" href="style.css?v=20261215d">
 </head>
 <body class="flex flex-col antialiased relative text-slate-100 overflow-hidden">
     <a href="#main-scroll-area" class="skip-link" id="skip-link">Skip to main content</a>
@@ -5757,8 +5757,7 @@ Then a markdown table (Criterion | Band | Comment), "Strengths" (2 bullets), "Ma
             fill: { label: 'Fill in the blank', icon: 'fa-pen-to-square', desc: 'Type the missing word', focus: true, len: [8, 12, 16] },
             gapbox: { label: 'Word-box gap fill', icon: 'fa-table-cells-large', desc: 'Fill a text from a box of words', focus: false, len: [8, 10, 12] },
             match: { label: 'Matching', icon: 'fa-arrows-left-right', desc: 'Match words, meanings and sentence halves', focus: true, len: [6, 8, 10] },
-            reading: { label: 'Reading', icon: 'fa-book-open', desc: 'A short text with questions', focus: false, len: [5, 7, 10] },
-            paper: { label: 'Exam paper', icon: 'fa-file-pen', desc: 'Parts 1 to 3 like the national exam', focus: false, len: [30, 30, 30], fixed: true }
+            reading: { label: 'Reading', icon: 'fa-book-open', desc: 'A short text with questions', focus: false, len: [5, 7, 10] }
         };
         const PC_INSTR = {
             mcq: 'Choose the correct answer (a, b, c or d).',
@@ -5770,8 +5769,21 @@ Then a markdown table (Criterion | Band | Comment), "Strengths" (2 bullets), "Ma
         const PC_SYS = 'You are an experienced English teacher in Cambodia who writes tests for MOEYS Grade 12 students (the English for Cambodia books and the national exam). Output valid JSON only.';
         const PC_LEVEL = 'Level: Cambodian Grade 12 (MOEYS), about CEFR A2-B1. Use clear, common words and short sentences, in the style of the Grade 12 national English exam. Everyday settings that Cambodian students know (school, family, Phnom Penh, Siem Reap, Angkor, the Mekong, markets, festivals, social media, jobs) are welcome, but vary the settings and names.';
         const PC_L = 'ABCDEFGHIJKL';
-        const pc = { type: 'mcq', focus: 'grammar', topic: 'Any grammar', len: 1, test: null, t0: 0, building: false, uid: '', log: [], cloudFor: '' };
+        const pc = { mode: 'quiz', sheet: null, sheetTheme: 'Random', type: 'mcq', focus: 'grammar', topic: 'Any grammar', len: 1, test: null, t0: 0, building: false, uid: '', log: [], cloudFor: '' };
         let pcDownUntil = 0;
+        // Exam sheet: the order and mix follow the Grade 12 national paper (Part 1 word-box reading, grammar, vocabulary, writing)
+        const PC_STANDARD = { gap: 10, read: 0, mcqG: 10, mcqV: 10, fill: 0, match: 0, write: 1 };
+        pc.sheet = Object.assign({}, PC_STANDARD);
+        const PC_SHEET_ROWS = [
+            ['gap', 'Word-box gap fill', 'Gaps in a text, words in a box', 6, 15],
+            ['read', 'Reading', 'Questions about a short text', 4, 10],
+            ['mcqG', 'Multiple choice: grammar', 'Choose a, b, c or d', 1, 20],
+            ['mcqV', 'Multiple choice: vocabulary', 'Choose a, b, c or d', 1, 20],
+            ['fill', 'Fill in the blank', 'Type the missing word', 1, 20],
+            ['match', 'Matching', 'Match words and meanings', 5, 10]
+        ];
+        const PC_WRITE_FALLBACK = ['Write an essay of at least 80 words about the advantages and disadvantages of watching TV.', 'Write an essay of at least 80 words about how to reduce road accidents in Cambodia.', 'Write an essay of at least 80 words about the advantages and disadvantages of using social media.', 'Write an essay of at least 80 words about why students should protect the environment.', 'Write an essay of at least 80 words about the importance of learning English.', 'Write an essay of at least 80 words about healthy habits for young people.'];
+        const pcSheetTotal = () => { const s = pc.sheet; return s.gap + s.read + s.mcqG + s.mcqV + s.fill + s.match; };
 
         const pcStr = (x, max = 400) => typeof x === 'string' && x.trim().length > 0 && x.length <= max;
         const pcNorm = (s) => String(s == null ? '' : s).toLowerCase().replace(/[‘’`]/g, "'").replace(/[.,!?;:]+$/, '').replace(/\s+/g, ' ').trim();
@@ -5793,6 +5805,7 @@ Then a markdown table (Criterion | Band | Comment), "Strengths" (2 bullets), "Ma
         // Turns every "Random" choice into a real one for this test (all = shuffle everything)
         function pcResolve(all) {
             const o = { type: pc.type, focus: pc.focus, topic: pc.topic, len: pc.len };
+            if (pc.mode === 'sheet') return o;
             let type = (all || pc.type === 'random') ? pcPick(Object.keys(PC_TYPES)) : pc.type;
             const T = PC_TYPES[type];
             let focus = (all || pc.focus === 'random') ? pcPick(['grammar', 'vocab', 'both']) : pc.focus;
@@ -5819,13 +5832,37 @@ Then a markdown table (Criterion | Band | Comment), "Strengths" (2 bullets), "Ma
         }
 
         // ----- Setup screen -----
+        function pcModeChips() { qzChips('pc-mode', ['Practice quiz', 'Exam sheet'], pc.mode === 'sheet' ? 'Exam sheet' : 'Practice quiz', (t) => { pc.mode = t === 'Exam sheet' ? 'sheet' : 'quiz'; pcRenderSetup(); }); }
+        function pcRenderSheet() {
+            const box = qzEl('pc-setup'), S = pc.sheet, n = pcSheetTotal();
+            const stepper = (k, label, hint) => `<div class="pc-step"><span><b>${label}</b><small>${hint}</small></span><div class="pc-stepper"><button type="button" data-k="${k}" data-d="-1" aria-label="Fewer: ${label}">−</button><output>${S[k]}</output><button type="button" data-k="${k}" data-d="1" aria-label="More: ${label}">+</button></div></div>`;
+            box.innerHTML = `<div class="qz-chips" id="pc-mode"></div>
+                <p class="sx-note" style="text-align:left">Build a sheet like the national exam. Choose how many questions of each kind (0 leaves it out). Parts come in exam order.</p>
+                <div class="pc-steps">${PC_SHEET_ROWS.map(r => stepper(r[0], r[1], r[2])).join('')}${stepper('write', 'Writing (essay)', '20 marks, marked by the AI')}</div>
+                <div class="sx-label">Theme</div><div class="qz-chips" id="pc-sth"></div>
+                <button type="button" id="pc-go" class="sx-btn sx-btn-main"><i class="fa-solid fa-file-pen"></i>Make my exam sheet (${n} questions${S.write ? ' + essay' : ''})</button>
+                <button type="button" id="pc-std" class="sx-btn sx-btn-ghost" style="width:100%"><i class="fa-solid fa-shuffle"></i>Random standard sheet (Bac II style)</button>
+                <p class="sx-note">Standard sheet: Part 1 reading with a word box (10), Part 2 grammar (10), Part 3 vocabulary (10), Part 4 essay (20). Aimed at MOEYS Grade 12 level.</p>
+                <div id="pc-hist"></div>`;
+            pcModeChips();
+            qzChips('pc-sth', ['Random', ...PC_THEMES], pc.sheetTheme, (t) => { pc.sheetTheme = t; });
+            box.querySelectorAll('.pc-stepper button').forEach(b => b.addEventListener('click', () => {
+                const k = b.dataset.k, d = Number(b.dataset.d), r = PC_SHEET_ROWS.find(x => x[0] === k); let v = S[k];
+                if (k === 'write') v = d > 0 ? 1 : 0; else if (d > 0) v = v === 0 ? r[3] : Math.min(r[4], v + 1); else v = v <= r[3] ? 0 : v - 1;
+                S[k] = v; pcRenderSheet();
+            }));
+            qzEl('pc-go').addEventListener('click', () => pcMake());
+            qzEl('pc-std').addEventListener('click', () => { Object.assign(pc.sheet, PC_STANDARD); pc.sheetTheme = 'Random'; pcMake(qzEl('pc-std')); });
+            pcRenderHist();
+        }
         function pcRenderSetup() {
             const box = qzEl('pc-setup'); if (!box) return;
+            if (pc.mode === 'sheet') return pcRenderSheet();
             const T = PC_TYPES[pc.type] || PC_TYPES.mcq, topics = pcTopics();
             if (topics && !topics.includes(pc.topic)) pc.topic = topics[1] || topics[0];
             const n = T.len[pc.len < 0 ? 1 : pc.len];
             const goTxt = (pc.type === 'random' || pc.len < 0) ? 'Make my test' : `Make my test (${n} questions)`;
-            box.innerHTML = `<div class="sx-label">Test type</div>
+            box.innerHTML = `<div class="qz-chips" id="pc-mode"></div><div class="sx-label">Test type</div>
                 <div class="pc-types">${Object.keys(PC_TYPES).map(k => `<button type="button" class="pc-type${k === pc.type ? ' on' : ''}" data-t="${k}"><i class="fa-solid ${PC_TYPES[k].icon}"></i><b>${PC_TYPES[k].label}</b><small>${PC_TYPES[k].desc}</small></button>`).join('')}<button type="button" class="pc-type pc-rand${pc.type === 'random' ? ' on' : ''}" data-t="random"><i class="fa-solid fa-shuffle"></i><b>Random type</b><small>Pick any test type for me</small></button></div>
                 ${T.focus ? '<div class="sx-label">Focus</div><div class="qz-chips" id="pc-focus"></div>' : ''}
                 ${topics ? `<div class="sx-label">${T.focus ? 'Topic' : 'Theme'}</div><div class="qz-chips" id="pc-topics"></div>` : ''}
@@ -5834,6 +5871,7 @@ Then a markdown table (Criterion | Band | Comment), "Strengths" (2 bullets), "Ma
                 <button type="button" id="pc-shuffle" class="sx-btn sx-btn-ghost" style="width:100%"><i class="fa-solid fa-shuffle"></i>Shuffle everything and start</button>
                 <p class="sx-note">A new test is written by the AI every time. Aimed at MOEYS Grade 12 level.</p>
                 <div id="pc-hist"></div>`;
+            pcModeChips();
             box.querySelectorAll('.pc-type').forEach(b => b.addEventListener('click', () => { pc.type = b.dataset.t; pcRenderSetup(); }));
             const FOC = { Random: 'random', Grammar: 'grammar', Vocabulary: 'vocab', 'Grammar + vocabulary': 'both' }, FOCR = { random: 'Random', grammar: 'Grammar', vocab: 'Vocabulary', both: 'Grammar + vocabulary' };
             if (T.focus) qzChips('pc-focus', Object.keys(FOC), FOCR[pc.focus], (t) => { pc.focus = FOC[t]; pcRenderSetup(); });
@@ -5856,7 +5894,7 @@ Then a markdown table (Criterion | Band | Comment), "Strengths" (2 bullets), "Ma
             const box = qzEl('pc-hist'); if (!box) return;
             const w = pcWeak(), rows = pc.log.slice(0, 5);
             box.innerHTML = (w ? `<div class="pc-weak"><i class="fa-solid fa-bullseye"></i><span>Needs more work: <b>${escapeHTML(w.topic)}</b> (${w.pct}% over ${w.n} tests)</span><button type="button" class="sx-btn sx-btn-ghost" id="pc-weak-go">Practise it</button></div>` : '')
-                + (rows.length ? `<div class="sx-label">Recent practice</div><div class="pc-hist">${rows.map(e => { const p = pcPct(e); return `<div class="pc-hrow"><span>${escapeHTML((PC_TYPES[e.type] || { label: e.type }).label)} · ${escapeHTML(e.topic || 'Grammar + vocabulary')}<small>${escapeHTML(new Date(e.ts).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))}</small></span><b class="pc-pill ${p >= 70 ? 'g' : p >= 50 ? 'm' : 'b'}">${e.score}/${e.total}</b></div>`; }).join('')}</div>` : '');
+                + (rows.length ? `<div class="sx-label">Recent practice</div><div class="pc-hist">${rows.map(e => { const p = pcPct(e); return `<div class="pc-hrow"><span>${escapeHTML((PC_TYPES[e.type] || { label: e.type === 'sheet' || e.type === 'paper' ? 'Exam sheet' : e.type }).label)} · ${escapeHTML(e.topic || 'Grammar + vocabulary')}<small>${escapeHTML(new Date(e.ts).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))}</small></span><b class="pc-pill ${p >= 70 ? 'g' : p >= 50 ? 'm' : 'b'}">${e.score}/${e.total}</b></div>`; }).join('')}</div>` : '');
             qzEl('pc-weak-go')?.addEventListener('click', () => { pc.type = 'mcq'; pc.focus = w.focus; pc.topic = w.topic; pcRenderSetup(); showToast(`Ready: ${w.topic}. Tap "Make my test".`, 'info'); });
         }
         const pcSaveLocal = (uid) => { try { localStorage.setItem(pcKey(uid), JSON.stringify(pc.log)); } catch (e) {} };
@@ -6032,8 +6070,30 @@ Then a markdown table (Criterion | Band | Comment), "Strengths" (2 bullets), "Ma
             return sec;
         }
 
+        async function pcWriteSection(theme, no) {
+            let prompt = '';
+            if (Date.now() >= pcDownUntil) {
+                const raw = await askIELTSAI(`Write ONE essay task for the Cambodian Grade 12 national English exam about the theme "${theme}", in the exam style, for example: "Write an essay of at least 80 words about the advantages and disadvantages of watching TV." Use a specific topic of your own. Return JSON only: {"prompt":""}`, PC_SYS, true, { maxTokens: 200, budgetMs: 20000, requestMs: 20000, temperature: 1.0 });
+                const p = parseJSONSafely(raw); if (p && pcStr(p.prompt, 300)) prompt = p.prompt.trim();
+            }
+            return { kind: 'write', name: `Part ${no} · Writing (20 marks)`, instr: 'Write your essay in the box. At least 80 words.', prompt: prompt || pcPick(PC_WRITE_FALLBACK), items: [] };
+        }
+        async function pcMark(btn) {
+            const t = pc.test, sec = t && t.sections.find(s => s.kind === 'write'); if (!sec || aiBusyGuard()) return;
+            const txt = (qzEl('pc-essay')?.value || '').trim(), words = txt.split(/\s+/).filter(Boolean).length;
+            if (words < 20) { showToast('Write at least 20 words first.', 'info'); return; }
+            const orig = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>Marking...';
+            try {
+                const raw = await askIELTSAI(`Mark this Cambodian Grade 12 national exam essay out of 20 (content 6, organisation 4, grammar 5, vocabulary 3, spelling and punctuation 2). Be fair for an A2-B1 student. Task: ${sec.prompt}\nEssay (${words} words): ${txt.slice(0, 3000)}\nReturn JSON only: {"score":0,"comment":"2 short sentences in simple English","fixes":["up to 3 short corrections, each showing the wrong phrase and the correct one"]}`, PC_SYS, true, { maxTokens: 700, budgetMs: 40000, requestMs: 35000, temperature: 0.3 });
+                const p = parseJSONSafely(raw), sc = Math.round(Number(p && p.score));
+                if (!p || !(sc >= 0 && sc <= 20)) { showToast('⚠ ' + aiProblemText() + ' Please try again.', 'error'); return; }
+                qzEl('pc-mark').innerHTML = `<div class="pc-res"><div class="pc-score">${sc}</div><div class="pc-of">out of 20 · ${words} words${words < 80 ? ' (aim for at least 80)' : ''}</div><p>${escapeHTML(String(p.comment || '').slice(0, 400))}</p>${Array.isArray(p.fixes) && p.fixes.length ? `<div class="pc-gapfb"><b>Fix these</b>${p.fixes.slice(0, 3).map(f => `<div>${escapeHTML(String(f).slice(0, 200))}</div>`).join('')}</div>` : ''}</div>`;
+                try { sfxScore(sc * 5); } catch (e) {}
+            } catch (e) { showToast('Could not mark the essay. Please try again.', 'error'); }
+            finally { btn.disabled = false; btn.innerHTML = orig; }
+        }
         async function pcBuildTest(say) {
-            const type = pc.type, T = PC_TYPES[type], n = T.len[pc.len], topic = pc.topic, focus = pc.focus;
+            const type = pc.type, T = PC_TYPES[type] || PC_TYPES.mcq, n = T.len[pc.len < 0 ? 1 : pc.len], topic = pc.topic, focus = pc.focus;
             const theme = PC_THEMES.includes(topic) ? topic : pickN(PC_THEMES, 1)[0];
             let fb = false;
             const get = async (kind, cnt, spec, label) => {
@@ -6045,14 +6105,14 @@ Then a markdown table (Criterion | Band | Comment), "Strengths" (2 bullets), "Ma
                 return sec;
             };
             let sections, title, meta;
-            if (type === 'paper') {
-                const s1 = await get('gapbox', 10, { theme }, 'Preparing Part 1 of 3...'); if (!s1) return null;
-                const s2 = await get('mcq', 10, { focus: 'grammar', topic: 'Any grammar' }, 'Preparing Part 2 of 3...'); if (!s2) return null;
-                const s3 = await get('mcq', 10, { focus: 'vocab', topic: PC_THEMES.includes(topic) ? topic : 'Any vocabulary' }, 'Preparing Part 3 of 3...'); if (!s3) return null;
-                Object.assign(s1, { name: 'Part 1 · Reading', instr: 'Read the text and fill the gaps with words in the box.' });
-                Object.assign(s2, { name: 'Part 2 · Grammar', instr: 'Choose the correct answer (a, b, c or d).' });
-                Object.assign(s3, { name: 'Part 3 · Vocabulary', instr: 'Choose the correct answer (a, b, c or d).' });
-                sections = [s1, s2, s3]; title = 'Exam paper · Parts 1 to 3'; meta = { type, focus: '', topic: '' };
+            if (pc.mode === 'sheet') {
+                const S = pc.sheet, th = PC_THEMES.includes(pc.sheetTheme) ? pc.sheetTheme : pcPick(PC_THEMES);
+                const plan = [['gapbox', S.gap, { theme: th }, 'Reading (word box)', PC_INSTR.gapbox], ['reading', S.read, { theme: th }, 'Reading comprehension', PC_INSTR.reading], ['mcq', S.mcqG, { focus: 'grammar', topic: 'Any grammar' }, 'Grammar', PC_INSTR.mcq], ['mcq', S.mcqV, { focus: 'vocab', topic: th }, 'Vocabulary', PC_INSTR.mcq], ['fill', S.fill, { focus: 'both', topic: '' }, 'Fill in the blank', PC_INSTR.fill], ['match', S.match, { focus: 'vocab', topic: th }, 'Matching', PC_INSTR.match]].filter(p => p[1] > 0);
+                const all = plan.length + (S.write ? 1 : 0);
+                sections = []; let no = 0;
+                for (const p of plan) { no++; const sec = await get(p[0], p[1], p[2], `Preparing part ${no} of ${all}...`); if (!sec) return null; Object.assign(sec, { name: `Part ${no} · ${p[3]}`, instr: p[4] }); sections.push(sec); }
+                if (S.write) { say('Preparing the writing task...'); sections.push(await pcWriteSection(th, no + 1)); }
+                title = 'Exam sheet'; meta = { type: 'sheet', focus: '', topic: '' };
             } else {
                 const spec = T.focus ? { focus, topic } : { theme };
                 const sec = await get(type, n, spec, 'Preparing your test...'); if (!sec) return null;
@@ -6067,6 +6127,7 @@ Then a markdown table (Criterion | Band | Comment), "Strengths" (2 bullets), "Ma
         async function pcMake(btn, all) {
             if (pc.building || aiBusyGuard()) return;
             btn = btn || qzEl(all ? 'pc-shuffle' : 'pc-go');
+            if (pc.mode === 'sheet' && pcSheetTotal() === 0) { showToast('Add at least one question to the sheet.', 'info'); return; }
             const saved = pcResolve(all);
             pc.building = true;
             const orig = btn ? btn.innerHTML : '';
@@ -6094,6 +6155,7 @@ Then a markdown table (Criterion | Band | Comment), "Strengths" (2 bullets), "Ma
             if (sec.kind === 'mcq' || sec.kind === 'fill') body = sec.items.map(it => pcItemHTML(it, sec)).join('');
             else if (sec.kind === 'match') body = `<div class="pc-choices">${sec.choices.map((c, k) => `<div><b>${PC_L[k]}</b><span>${pcTextHTML(c)}</span></div>`).join('')}</div>` + sec.items.map(it => pcItemHTML(it, sec)).join('');
             else if (sec.kind === 'reading') body = `<div class="pc-pass">${sec.title ? `<b class="pc-ptitle">${pcTextHTML(sec.title)}</b>` : ''}${sec.passage.split(/\n+/).map(par => `<p>${pcTextHTML(par)}</p>`).join('')}</div>` + sec.items.map(it => pcItemHTML(it, sec)).join('');
+            else if (sec.kind === 'write') body = `<div class="pc-pass"><b>${pcTextHTML(sec.prompt)}</b></div><textarea class="sx-area pc-essay" id="pc-essay" rows="9" placeholder="Write your essay here..."></textarea><div class="pc-wc" id="pc-wc">0 words</div><div id="pc-mark"></div>`;
             else if (sec.kind === 'gapbox') {
                 const byMark = {}; sec.items.forEach(it => { byMark[it.mark] = it; });
                 const text = sec.passage.split(/\n+/).map(par => '<p>' + pcTextHTML(par).replace(/\[(\d+)\]/g, (m, d) => { const it = byMark[d]; return it ? `<select class="pc-sel pc-gap" data-gi="${it.gi}" aria-label="Gap ${it.no}"><option value="">(${it.no})</option>${sec.box.map(w => `<option value="${escapeHTML(w)}">${escapeHTML(w)}</option>`).join('')}</select>` : m; }) + '</p>').join('');
@@ -6161,7 +6223,7 @@ Then a markdown table (Criterion | Band | Comment), "Strengths" (2 bullets), "Ma
                     const fb = root.querySelector('.pc-fb');
                     if (fb) fb.innerHTML = it.ok ? `<span class="qz-good">✓ Correct.</span> ${escapeHTML(it.exp || '')}` : `<span class="qz-bad">${has ? '✗' : 'No answer.'}</span> Answer: <b>${escapeHTML(pcAnswerText(it, sec))}</b>${it.alt && it.alt.length ? ' (or ' + escapeHTML(it.alt.join(', ')) + ')' : ''}${it.exp ? ' · ' + escapeHTML(it.exp) : ''}`;
                 });
-                parts.push({ name: sec.name, got: sg, total: sec.items.length });
+                if (sec.items.length) parts.push({ name: sec.name, got: sg, total: sec.items.length });
                 if (sec.kind === 'gapbox') { const g = stage.querySelector(`[data-gi="${sec.items[0].gi}"]`)?.closest('.pc-sec')?.querySelector('.pc-gapfb'); if (g) g.innerHTML = gapLines.length ? `<b>Check these gaps</b>${gapLines.join('')}` : '<span class="qz-good">✓ Every gap is correct.</span>'; }
             });
             const pct = Math.round(got / t.total * 100), secs = Math.round((Date.now() - pc.t0) / 1000);
@@ -6176,6 +6238,7 @@ Then a markdown table (Criterion | Band | Comment), "Strengths" (2 bullets), "Ma
             const msg = pct >= 85 ? 'Excellent work!' : pct >= 60 ? 'Good progress. Read the explanations under each mistake.' : 'Keep practising. Read each answer carefully, then try the mistakes again.';
             const mins = secs >= 60 ? `${Math.floor(secs / 60)} min ${secs % 60} s` : `${secs} s`;
             qzEl('pc-result').innerHTML = `<div class="pc-res"><div class="pc-score" id="pc-sc">${got}</div><div class="pc-of">out of ${t.total} · ${pct}% · ${mins}</div><p>${msg}</p>${parts.length > 1 ? `<div class="pc-parts">${parts.map(p => `<div class="pc-part"><span>${escapeHTML(p.name)}</span><b>${p.got} / ${p.total}</b></div>`).join('')}</div>` : ''}<div class="sx-row"><button type="button" class="sx-btn sx-btn-main" data-pa="new">New test</button>${wrong ? '<button type="button" class="sx-btn sx-btn-ghost" data-pa="retry">Redo my mistakes</button>' : ''}<button type="button" class="sx-btn sx-btn-ghost" data-pa="back">Change settings</button></div></div>`;
+            if (t.sections.some(s => s.kind === 'write')) { const mk = qzEl('pc-mark'); if (mk && !mk.innerHTML) mk.innerHTML = '<button type="button" class="sx-btn sx-btn-main" data-pa="mark"><i class="fa-solid fa-pen-nib"></i>Mark my essay (AI)</button>'; }
             const bar = qzEl('pc-bar'); if (bar) bar.classList.add('hide');
             qzEl('pc-check')?.classList.add('hide');
             try { countUp(qzEl('pc-sc'), 700); } catch (e) {}
@@ -6206,10 +6269,11 @@ Then a markdown table (Criterion | Band | Comment), "Strengths" (2 bullets), "Ma
             if (a) {
                 if (a.dataset.pa === 'new') pcMake(a);
                 else if (a.dataset.pa === 'retry') pcRetry();
+                else if (a.dataset.pa === 'mark') pcMark(a);
                 else { qzEl('pc-stage').classList.add('hide'); qzEl('pc-setup').classList.remove('hide'); pcRenderSetup(); }
             }
         });
-        qzEl('pc-stage')?.addEventListener('input', pcCount);
+        qzEl('pc-stage')?.addEventListener('input', (e) => { if (e.target.id === 'pc-essay') { const w = e.target.value.trim().split(/\s+/).filter(Boolean).length; const c = qzEl('pc-wc'); if (c) c.textContent = w + ' word' + (w === 1 ? '' : 's'); return; } pcCount(); });
         qzEl('pc-stage')?.addEventListener('change', pcCount);
         document.querySelectorAll('[data-target="practice"]').forEach(b => b.addEventListener('click', pcOpen));
 

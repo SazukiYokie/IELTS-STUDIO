@@ -995,6 +995,15 @@ html[data-fx="off"] *:not(.fa-spin), html[data-fx="off"] *:not(.fa-spin)::before
 #pc-hist:empty { display: none; }
 .pc-rand { grid-column: 1 / -1; flex-direction: row; align-items: center; flex-wrap: wrap; gap: 0.2rem 0.6rem; }
 .pc-rand i { margin: 0; }
+.pc-steps { display: flex; flex-direction: column; gap: 0.5rem; }
+.pc-step { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; background: var(--lt-card, rgba(15,23,42,0.78)); border: 1px solid rgba(148,163,184,0.25); border-radius: 0.9rem; padding: 0.6rem 0.8rem; color: var(--lt-tx2, #e2e8f0); }
+.pc-step b { display: block; font-size: 0.92rem; color: var(--lt-tx0, #f1f5f9); }
+.pc-step small { font-size: 0.74rem; color: var(--lt-tx4, #94a3b8); }
+.pc-stepper { display: flex; align-items: center; gap: 0.35rem; flex: none; }
+.pc-stepper button { width: 2.2rem; height: 2.2rem; border-radius: 50%; border: 1.5px solid rgba(148,163,184,0.4); background: var(--lt-fill, #1e293b); color: var(--lt-tx0, #f1f5f9); font-size: 1.15rem; line-height: 1; cursor: pointer; font-family: inherit; }
+.pc-stepper output { min-width: 1.8rem; text-align: center; font-size: 1.05rem; font-weight: var(--lt-fw800, 800); color: var(--lt-tx0, #f1f5f9); }
+.pc-essay { min-height: 12rem; }
+.pc-wc { font-size: 0.78rem; color: var(--lt-tx4, #94a3b8); text-align: right; }
 .pc-types { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.55rem; }
 @media (min-width: 640px) { .pc-types { grid-template-columns: repeat(3, 1fr); } }
 .pc-type { display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; text-align: left; background: var(--lt-card, rgba(15,23,42,0.78)); border: 1.5px solid rgba(148,163,184,0.28); color: var(--lt-tx2, #e2e8f0); border-radius: 0.95rem; padding: 0.7rem 0.8rem; cursor: pointer; font-family: inherit; }
