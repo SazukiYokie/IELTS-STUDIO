@@ -5862,12 +5862,10 @@ Then a markdown table (Criterion | Band | Comment), "Strengths" (2 bullets), "Ma
             const box = qzEl('pc-setup'), S = pc.sheet, n = pcSheetTotal();
             const stepper = (k, label, hint) => `<div class="pc-step"><span><b>${label}</b><small>${hint}</small></span><div class="pc-stepper"><button type="button" data-k="${k}" data-d="-1" aria-label="Fewer: ${label}">−</button><output>${S[k]}</output><button type="button" data-k="${k}" data-d="1" aria-label="More: ${label}">+</button></div></div>`;
             box.innerHTML = `<div class="qz-chips" id="pc-mode"></div>
-                <p class="sx-note" style="text-align:left">Build a sheet like the national exam. Choose how many questions of each kind (0 leaves it out). Parts come in exam order.</p>
                 <div class="pc-steps">${PC_SHEET_ROWS.map(r => stepper(r[0], r[1], r[2])).join('')}${stepper('write', 'Writing (essay)', '20 marks, marked by the AI')}</div>
                 <div class="sx-label">Theme</div><div class="qz-chips" id="pc-sth"></div>
                 <button type="button" id="pc-go" class="sx-btn sx-btn-main"><i class="fa-solid fa-file-pen"></i>Make my exam sheet (${n} questions${S.write ? ' + essay' : ''})</button>
                 <button type="button" id="pc-std" class="sx-btn sx-btn-ghost" style="width:100%"><i class="fa-solid fa-shuffle"></i>Random standard sheet (Bac II style)</button>
-                <p class="sx-note">Standard sheet: Part 1 reading with a word box (10), Part 2 grammar (10), Part 3 vocabulary (10), Part 4 essay (20). Aimed at MOEYS Grade 12 level.</p>
                 <div id="pc-hist"></div>`;
             pcModeChips();
             qzChips('pc-sth', ['Random', ...PC_THEMES], pc.sheetTheme, (t) => { pc.sheetTheme = t; });
@@ -5896,7 +5894,6 @@ Then a markdown table (Criterion | Band | Comment), "Strengths" (2 bullets), "Ma
                 ${T.fixed && pc.type !== 'random' ? '' : '<div class="sx-label">Length</div><div class="qz-chips" id="pc-len"></div>'}
                 <button type="button" id="pc-go" class="sx-btn sx-btn-main"><i class="fa-solid fa-wand-magic-sparkles"></i>${goTxt}</button>
                 <button type="button" id="pc-shuffle" class="sx-btn sx-btn-ghost" style="width:100%"><i class="fa-solid fa-shuffle"></i>Shuffle everything and start</button>
-                <p class="sx-note">A new test is written by the AI every time. Aimed at MOEYS Grade 12 level.</p>
                 <div id="pc-hist"></div>`;
             pcModeChips();
             box.querySelectorAll('.pc-type').forEach(b => b.addEventListener('click', () => { pc.type = b.dataset.t; pcRenderSetup(); }));
