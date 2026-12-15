@@ -1095,9 +1095,8 @@ html[data-fx="off"] *:not(.fa-spin), html[data-fx="off"] *:not(.fa-spin)::before
 .pc-score { animation: fxPop 0.7s ease; }
 .pc-res.great { animation: dbIn 0.35s ease backwards, fxGlow 1.8s ease-in-out 0.4s 3; }
 .pc-bar b { background: linear-gradient(90deg, #f97316, #fbbf24); box-shadow: 0 0 8px rgba(251, 146, 60, 0.6); }
-.pc-type, .pc-step { transition: transform 0.15s, border-color 0.2s, background 0.2s; }
+.pc-type { transition: transform 0.15s, border-color 0.2s, background 0.2s; }
 .pc-type.on { animation: fxPop 0.3s ease; }
-.pc-hrow, .pc-step, .pc-weak { animation: dbIn 0.35s ease backwards; }
 
 /* ---- Weak spots card ---- */
 .ws-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.42rem 0; font-size: 0.8rem; }

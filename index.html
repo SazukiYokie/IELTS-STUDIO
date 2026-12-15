@@ -50,7 +50,7 @@
         }
     </script>
 
-    <link rel="stylesheet" href="style.css?v=20261215e">
+    <link rel="stylesheet" href="style.css?v=20261215f">
 </head>
 <body class="flex flex-col antialiased relative text-slate-100 overflow-hidden">
     <a href="#main-scroll-area" class="skip-link" id="skip-link">Skip to main content</a>
@@ -5874,7 +5874,9 @@ Then a markdown table (Criterion | Band | Comment), "Strengths" (2 bullets), "Ma
             box.querySelectorAll('.pc-stepper button').forEach(b => b.addEventListener('click', () => {
                 const k = b.dataset.k, d = Number(b.dataset.d), r = PC_SHEET_ROWS.find(x => x[0] === k); let v = S[k];
                 if (k === 'write') v = d > 0 ? 1 : 0; else if (d > 0) v = v === 0 ? r[3] : Math.min(r[4], v + 1); else v = v <= r[3] ? 0 : v - 1;
-                S[k] = v; pcRenderSheet();
+                S[k] = v;   // update in place: no redraw of the whole page
+                b.closest('.pc-stepper').querySelector('output').textContent = v;
+                const g = qzEl('pc-go'); if (g) g.innerHTML = `<i class="fa-solid fa-file-pen"></i>Make my exam sheet (${pcSheetTotal()} questions${S.write ? ' + essay' : ''})`;
             }));
             qzEl('pc-go').addEventListener('click', () => pcMake());
             qzEl('pc-std').addEventListener('click', () => { Object.assign(pc.sheet, PC_STANDARD); pc.sheetTheme = 'Random'; pcMake(qzEl('pc-std')); });
