@@ -50,7 +50,7 @@
         }
     </script>
 
-    <link rel="stylesheet" href="style.css?v=20261215d">
+    <link rel="stylesheet" href="style.css?v=20261215e">
 </head>
 <body class="flex flex-col antialiased relative text-slate-100 overflow-hidden">
     <a href="#main-scroll-area" class="skip-link" id="skip-link">Skip to main content</a>
@@ -897,6 +897,14 @@
                 if (k < 1) requestAnimationFrame(step); else el.textContent = txt;
             })(t0);
         }
+        document.addEventListener('pointerdown', (e) => {   // soft ripple where a button is pressed
+            if (!FXS.anim || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            const b = e.target.closest && e.target.closest('.sx-btn, .pc-type, .db-q, .nav-btn, .qz-chip, .pc-opt, .pc-stepper button');
+            if (!b || b.disabled) return;
+            const r = b.getBoundingClientRect(), s = document.createElement('span'), d = Math.max(r.width, r.height) * 1.6;
+            s.className = 'fx-rip'; s.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`;
+            b.appendChild(s); setTimeout(() => s.remove(), 650);
+        }, { passive: true });
         // a soft tick for taps on buttons and links, and a different one for the menu
         document.addEventListener('click', (e) => {
             const t = e.target.closest && e.target.closest('button, a[href], [role="button"], summary, .nav-btn');
@@ -6148,6 +6156,7 @@ Then a markdown table (Criterion | Band | Comment), "Strengths" (2 bullets), "Ma
             const saved = pcResolve(all);
             pc.building = true;
             const orig = btn ? btn.innerHTML : '';
+            if (btn) btn.classList.add('fx-busy');
             const say = (t) => { if (btn) btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i>${t}`; };
             if (btn) btn.disabled = true;
             say('Preparing your test...');
@@ -6155,7 +6164,7 @@ Then a markdown table (Criterion | Band | Comment), "Strengths" (2 bullets), "Ma
                 const t = await pcBuildTest(say);
                 if (t) pcShow(t); else showToast('⚠ ' + aiProblemText() + ' Please try again in a moment.', 'error');
             } catch (e) { showToast('Could not make the test. Please try again.', 'error'); }
-            finally { Object.assign(pc, saved); pc.building = false; if (btn && btn.isConnected) { btn.disabled = false; btn.innerHTML = orig; } }
+            finally { Object.assign(pc, saved); pc.building = false; if (btn) btn.classList.remove('fx-busy'); if (btn && btn.isConnected) { btn.disabled = false; btn.innerHTML = orig; } }
         }
 
         // ----- The paper -----
@@ -6191,6 +6200,7 @@ Then a markdown table (Criterion | Band | Comment), "Strengths" (2 bullets), "Ma
                 <div id="pc-result"></div>
                 ${test.sections.map(sec => pcSecHTML(sec, multi)).join('')}
                 <button type="button" class="sx-btn sx-btn-main" id="pc-check">Check my answers</button>`;
+            stage.querySelectorAll('.pc-q').forEach((q, i) => q.style.setProperty('--i', Math.min(i, 10)));
             qzEl('pc-setup').classList.add('hide'); stage.classList.remove('hide');
             try { stage.scrollIntoView({ block: 'start' }); window.scrollTo(0, 0); } catch (e) {}
             try { document.querySelector('main')?.scrollTo?.(0, 0); } catch (e) {}
@@ -6254,7 +6264,7 @@ Then a markdown table (Criterion | Band | Comment), "Strengths" (2 bullets), "Ma
             const wrong = t.sections.some(sec => sec.items.some(it => !it.ok));
             const msg = pct >= 85 ? 'Excellent work!' : pct >= 60 ? 'Good progress. Read the explanations under each mistake.' : 'Keep practising. Read each answer carefully, then try the mistakes again.';
             const mins = secs >= 60 ? `${Math.floor(secs / 60)} min ${secs % 60} s` : `${secs} s`;
-            qzEl('pc-result').innerHTML = `<div class="pc-res"><div class="pc-score" id="pc-sc">${got}</div><div class="pc-of">out of ${t.total} · ${pct}% · ${mins}</div><p>${msg}</p>${parts.length > 1 ? `<div class="pc-parts">${parts.map(p => `<div class="pc-part"><span>${escapeHTML(p.name)}</span><b>${p.got} / ${p.total}</b></div>`).join('')}</div>` : ''}<div class="sx-row"><button type="button" class="sx-btn sx-btn-main" data-pa="new">New test</button>${wrong ? '<button type="button" class="sx-btn sx-btn-ghost" data-pa="retry">Redo my mistakes</button>' : ''}<button type="button" class="sx-btn sx-btn-ghost" data-pa="back">Change settings</button></div></div>`;
+            qzEl('pc-result').innerHTML = `<div class="pc-res${pct >= 85 ? ' great' : ''}"><div class="pc-score" id="pc-sc">${got}</div><div class="pc-of">out of ${t.total} · ${pct}% · ${mins}</div><p>${msg}</p>${parts.length > 1 ? `<div class="pc-parts">${parts.map(p => `<div class="pc-part"><span>${escapeHTML(p.name)}</span><b>${p.got} / ${p.total}</b></div>`).join('')}</div>` : ''}<div class="sx-row"><button type="button" class="sx-btn sx-btn-main" data-pa="new">New test</button>${wrong ? '<button type="button" class="sx-btn sx-btn-ghost" data-pa="retry">Redo my mistakes</button>' : ''}<button type="button" class="sx-btn sx-btn-ghost" data-pa="back">Change settings</button></div></div>`;
             if (t.sections.some(s => s.kind === 'write')) { const mk = qzEl('pc-mark'); if (mk && !mk.innerHTML) mk.innerHTML = '<button type="button" class="sx-btn sx-btn-main" data-pa="mark"><i class="fa-solid fa-pen-nib"></i>Mark my essay (AI)</button>'; }
             const bar = qzEl('pc-bar'); if (bar) bar.classList.add('hide');
             qzEl('pc-check')?.classList.add('hide');
