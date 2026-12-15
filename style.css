@@ -1098,6 +1098,24 @@ html[data-fx="off"] *:not(.fa-spin), html[data-fx="off"] *:not(.fa-spin)::before
 .pc-type { transition: transform 0.15s, border-color 0.2s, background 0.2s; }
 .pc-type.on { animation: fxPop 0.3s ease; }
 
+/* ---- Even more effects ---- */
+@keyframes fxFloat { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-4px) rotate(3deg); } }
+@keyframes fxAurora { 0% { transform: translate3d(-6%, -4%, 0) scale(1); } 50% { transform: translate3d(5%, 6%, 0) scale(1.15); } 100% { transform: translate3d(-6%, -4%, 0) scale(1); } }
+@keyframes fxDrop { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes fxSweep { 0%, 70% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+@keyframes fxPulseRing { 0% { box-shadow: 0 0 0 0 rgba(251, 146, 60, 0.45); } 100% { box-shadow: 0 0 0 14px rgba(251, 146, 60, 0); } }
+body::before { content: ""; position: fixed; inset: -20%; z-index: -1; pointer-events: none; background: radial-gradient(40% 35% at 25% 20%, rgba(139, 92, 246, 0.16), transparent 70%), radial-gradient(35% 30% at 78% 72%, rgba(249, 115, 22, 0.12), transparent 70%); animation: fxAurora 22s ease-in-out infinite; will-change: transform; }
+.sx-head-ic { animation: fxFloat 4s ease-in-out infinite; }
+.pc-fb { animation: fxDrop 0.35s ease backwards; }
+.pc-gapfb { animation: fxDrop 0.35s ease backwards; }
+.pc-in:focus, .pc-sel:focus, .sx-area:focus { box-shadow: 0 0 0 3px rgba(251, 146, 60, 0.28); transition: box-shadow 0.2s; }
+.qz-chip.on { animation: fxPop 0.28s ease; }
+#pc-go::before, #pc-std::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.28) 50%, transparent 65%); transform: translateX(-120%); animation: fxSweep 4.5s ease-in-out infinite; }
+.pc-opt.sel b { animation: fxPulseRing 0.6s ease-out; }
+.pc-score { text-shadow: 0 0 22px rgba(251, 146, 60, 0.35); }
+.pc-pill { animation: fxPop 0.4s ease backwards; }
+.db-card:active, .pc-q:active { transform: scale(0.995); }
+
 /* ---- Weak spots card ---- */
 .ws-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.42rem 0; font-size: 0.8rem; }
 .ws-name { flex: 0 0 9.2rem; min-width: 0; color: var(--lt-tx2, #e2e8f0); font-weight: var(--lt-fw700, 700); line-height: 1.25; }

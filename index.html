@@ -50,7 +50,7 @@
         }
     </script>
 
-    <link rel="stylesheet" href="style.css?v=20261215f">
+    <link rel="stylesheet" href="style.css?v=20261215g">
 </head>
 <body class="flex flex-col antialiased relative text-slate-100 overflow-hidden">
     <a href="#main-scroll-area" class="skip-link" id="skip-link">Skip to main content</a>
@@ -6256,7 +6256,7 @@ Then a markdown table (Criterion | Band | Comment), "Strengths" (2 bullets), "Ma
                 if (sec.kind === 'gapbox') { const g = stage.querySelector(`[data-gi="${sec.items[0].gi}"]`)?.closest('.pc-sec')?.querySelector('.pc-gapfb'); if (g) g.innerHTML = gapLines.length ? `<b>Check these gaps</b>${gapLines.join('')}` : '<span class="qz-good">✓ Every gap is correct.</span>'; }
             });
             const pct = Math.round(got / t.total * 100), secs = Math.round((Date.now() - pc.t0) / 1000);
-            try { sfxScore(pct); } catch (e) {}
+            try { sfxScore(pct); if (pct === 100) setTimeout(() => confetti(170), 450); } catch (e) {}
             try { studyMark('practice'); } catch (e) {}
             if (!t.logged) {
                 t.logged = true;
