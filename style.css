@@ -1128,8 +1128,7 @@ body::before { content: ""; position: fixed; inset: -20%; z-index: -1; pointer-e
 .pc-row small { display: block; font-size: 0.7rem; color: var(--lt-tx4, #94a3b8); }
 .pc-row b { display: block; font-size: 0.93rem; color: var(--lt-tx0, #f1f5f9); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pc-rc { color: var(--lt-tx4, #94a3b8); font-size: 0.8rem; }
-.pc-act { position: sticky; bottom: 0; z-index: 20; display: flex; gap: 0.5rem; align-items: stretch; margin: 0 -0.5rem; padding: 1.1rem 0.5rem calc(0.65rem + env(safe-area-inset-bottom, 0px)); background: linear-gradient(to top, var(--lt-page, #050814) 62%, transparent); pointer-events: none; }
-.pc-act > * { pointer-events: auto; }
+.pc-act { display: flex; gap: 0.5rem; align-items: stretch; }
 .pc-act .sx-btn-main { flex: 1; width: auto; min-width: 0; padding: 0.65rem 1rem; display: flex; align-items: center; justify-content: center; gap: 0.6rem; text-align: left; }
 .pc-gol { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
 .pc-gol b { font-size: 0.93rem; font-weight: var(--lt-fw800, 800); }
