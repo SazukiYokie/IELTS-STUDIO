@@ -50,7 +50,7 @@
         }
     </script>
 
-    <link rel="stylesheet" href="style.css?v=20261216a">
+    <link rel="stylesheet" href="style.css?v=20261216b">
 </head>
 <body class="flex flex-col antialiased relative text-slate-100 overflow-hidden">
     <a href="#main-scroll-area" class="skip-link" id="skip-link">Skip to main content</a>
@@ -5974,8 +5974,8 @@ Then a markdown table (Criterion | Band | Comment), "Strengths" (2 bullets), "Ma
                    ${T.focus ? '<div class="sx-label">Focus</div><div class="qz-chips" id="pc-focus"></div>' : ''}
                    ${rows.map(rowHTML).join('')}
                    <div class="sx-label">Length</div><div class="qz-chips" id="pc-len"></div>`;
-            box.innerHTML = `<div class="qz-chips" id="pc-mode"></div>${quick}${body}<div id="pc-hist"></div>
-                <div class="pc-act"><button type="button" id="pc-go" class="sx-btn sx-btn-main">${pcGoHTML()}</button>${sheet ? '' : '<button type="button" id="pc-shuffle" class="pc-shuf" aria-label="Shuffle everything and start" title="Shuffle everything"><i class="fa-solid fa-shuffle"></i></button>'}</div>`;
+            box.innerHTML = `<div class="qz-chips" id="pc-mode"></div>${quick}${body}
+                <div class="pc-act"><button type="button" id="pc-go" class="sx-btn sx-btn-main">${pcGoHTML()}</button>${sheet ? '' : '<button type="button" id="pc-shuffle" class="pc-shuf" aria-label="Shuffle everything and start" title="Shuffle everything"><i class="fa-solid fa-shuffle"></i></button>'}</div><div id="pc-hist"></div>`;
             pcModeChips();
             qzEl('pc-quick').addEventListener('click', () => pcMake(qzEl('pc-quick'), false, { mode: 'sheet', sheet: Object.assign({}, PC_STANDARD), sheetTheme: 'Random', preset: 'std' }));
             box.querySelectorAll('.pc-row').forEach(b => b.addEventListener('click', () => {
