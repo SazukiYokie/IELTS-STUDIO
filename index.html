@@ -50,7 +50,7 @@
         }
     </script>
 
-    <link rel="stylesheet" href="style.css?v=20261216c">
+    <link rel="stylesheet" href="style.css?v=20261216d">
 </head>
 <body class="flex flex-col antialiased relative text-slate-100 overflow-hidden">
     <a href="#main-scroll-area" class="skip-link" id="skip-link">Skip to main content</a>
@@ -846,7 +846,18 @@
             win: [[0, 523, 0.12, 'bell', 0.12], [0.09, 659, 0.12, 'bell', 0.12], [0.18, 784, 0.12, 'bell', 0.12], [0.27, 1047, 0.14, 'bell', 0.12], [0.4, 1319, 0.55, 'bell', 0.13], [0.4, 784, 0.55, 'sine', 0.05]],
             perfect: [[0, 523, 0.1, 'bell', 0.12], [0.08, 659, 0.1, 'bell', 0.12], [0.16, 784, 0.1, 'bell', 0.12], [0.24, 1047, 0.1, 'bell', 0.12], [0.32, 1319, 0.1, 'bell', 0.12], [0.4, 1568, 0.7, 'bell', 0.14], [0.4, 1047, 0.7, 'sine', 0.06], [0.4, 523, 0.7, 'sine', 0.06], [0.05, 200, 0.5, 'noise', 0.04, 4000]]
         };
-        const SFX_W = { tap: 1, nav: 1, pop: 1, ok: 2, bad: 2, done: 3, streak: 3, win: 4, perfect: 5 };
+        Object.assign(SFX_DEFS, {
+            sel: [[0, 660, 0.05, 'sine', 0.07, 990], [0.03, 1320, 0.04, 'sine', 0.025]],
+            open: [[0, 260, 0.18, 'noise', 0.05, 1400], [0.04, 440, 0.14, 'triangle', 0.05, 880]],
+            close: [[0, 900, 0.12, 'noise', 0.04, 260], [0, 520, 0.1, 'triangle', 0.04, 330]],
+            start: [[0, 200, 0.25, 'noise', 0.07, 2400], [0.05, 392, 0.1, 'bell', 0.1], [0.15, 587, 0.1, 'bell', 0.1], [0.25, 784, 0.3, 'bell', 0.11]],
+            tick: [[0, 1200, 0.02, 'square', 0.02], [0, 600, 0.03, 'sine', 0.04]],
+            flip: [[0, 700, 0.07, 'triangle', 0.05, 1400], [0.04, 1400, 0.05, 'sine', 0.025]],
+            warn: [[0, 330, 0.12, 'triangle', 0.08], [0.13, 330, 0.12, 'triangle', 0.08]],
+            coin: [[0, 988, 0.07, 'bell', 0.1], [0.07, 1319, 0.3, 'bell', 0.11]],
+            whoosh: [[0, 180, 0.3, 'noise', 0.06, 3000]]
+        });
+        const SFX_W = { sel: 1, open: 1, close: 1, start: 3, tick: 1, flip: 1, warn: 2, coin: 2, whoosh: 1, tap: 1, nav: 1, pop: 1, ok: 2, bad: 2, done: 3, streak: 3, win: 4, perfect: 5 };
         function fxCtx() {
             const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
             if (!FXS.ctx) {
@@ -892,6 +903,7 @@
                 });
             } catch (e) {}
         }
+        const fxBuzz = (p) => { try { if (FXS.sound && FXS.anim && navigator.vibrate) navigator.vibrate(p); } catch (e) {} };   // a short buzz on phones that have a motor
         // little sparks that fly out of a point (used when an answer is right)
         const fxSp = [];
         function fxSparks(x, y, n = 10, col) {
@@ -956,6 +968,28 @@
             s.className = 'fx-rip'; s.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`;
             b.appendChild(s); setTimeout(() => s.remove(), 650);
         }, { passive: true });
+        document.addEventListener('pointerdown', (e) => {   // a few sparks fly from the main buttons
+            const b = e.target.closest && e.target.closest('.sx-btn-main, .pc-quick, .db-q, .pc-shuf');
+            if (b && !b.disabled) fxSparks(e.clientX, e.clientY, 7);
+        }, { passive: true });
+        // cards glide in the first time they scroll into view
+        (function () {
+            const SEL = '.db-card, .db-skill, .pc-pass, .pc-res, .pc-sec > .pc-instr, .pc-weak, .pc-quick';
+            if (!('IntersectionObserver' in window)) return;
+            const io = new IntersectionObserver((es) => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add('fx-in'); io.unobserve(en.target); } }), { threshold: 0.08 });
+            let queued = false;
+            const scan = () => {
+                queued = false; if (!fxMotionOK()) return;
+                document.querySelectorAll(SEL).forEach(el => {
+                    if (el.dataset.rv) return; el.dataset.rv = '1';
+                    const r = el.getBoundingClientRect(); if (r.width === 0) { delete el.dataset.rv; return; }
+                    el.classList.add('fx-rv'); io.observe(el);
+                    setTimeout(() => el.classList.add('fx-in'), 1600);   // never leave a card hidden
+                });
+            };
+            new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(scan); } }).observe(document.body, { childList: true, subtree: true });
+            scan();
+        })();
         // a soft tick for taps on buttons and links, and a different one for the menu
         document.addEventListener('click', (e) => {
             const t = e.target.closest && e.target.closest('button, a[href], [role="button"], summary, .nav-btn');
@@ -973,7 +1007,7 @@
             el.className = `glass-panel px-3.5 py-2.5 rounded-xl border ${col} text-xs font-semibold shadow-xl pointer-events-auto`;
             el.innerHTML = msg;
             box.appendChild(el);
-            try { if (type === 'success') sfx('ok'); else if (type === 'error') sfx('bad'); } catch (e) {}
+            try { if (type === 'success') sfx('coin'); else if (type === 'error') { sfx('warn'); fxBuzz(40); } else sfx('flip'); } catch (e) {}
             setTimeout(() => el.remove(), Math.min(9000, 3000 + String(msg).length * 45));
         }
 
@@ -5911,16 +5945,17 @@ Then a markdown table (Criterion | Band | Comment), "Strengths" (2 bullets), "Ma
         function pcPicker(title, list, cur, onPick) {   // bottom sheet with one option per row
             const old = qzEl('pc-pk'); if (old) old.remove();
             const w = document.createElement('div'); w.id = 'pc-pk'; w.className = 'pc-pk';
-            w.innerHTML = `<div class="pc-pk-bg"></div><div class="pc-pk-box" role="dialog" aria-label="${escapeHTML(title)}"><div class="pc-pk-h"><b>${escapeHTML(title)}</b><button type="button" class="pc-pk-x" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div><div class="pc-pk-l">${list.map(v => `<button type="button" class="pc-pk-o${v === cur ? ' on' : ''}" data-v="${escapeHTML(v)}"><span>${escapeHTML(v)}</span>${v === cur ? '<i class="fa-solid fa-check"></i>' : ''}</button>`).join('')}</div></div>`;
+            w.innerHTML = `<div class="pc-pk-bg"></div><div class="pc-pk-box" data-nosfx role="dialog" aria-label="${escapeHTML(title)}"><div class="pc-pk-h"><b>${escapeHTML(title)}</b><button type="button" class="pc-pk-x" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div><div class="pc-pk-l">${list.map((v, k) => `<button type="button" class="pc-pk-o${v === cur ? ' on' : ''}" style="--i:${Math.min(k, 14)}" data-v="${escapeHTML(v)}"><span>${escapeHTML(v)}</span>${v === cur ? '<i class="fa-solid fa-check"></i>' : ''}</button>`).join('')}</div></div>`;
             const esc = (e) => { if (e.key === 'Escape') close(); };
-            const close = () => { document.removeEventListener('keydown', esc); w.classList.add('out'); setTimeout(() => w.remove(), 190); };
+            const close = () => { try { sfx('close'); } catch (er) {} document.removeEventListener('keydown', esc); w.classList.add('out'); setTimeout(() => w.remove(), 190); };
             w.addEventListener('click', (e) => {
                 const o = e.target.closest('.pc-pk-o');
-                if (o) { onPick(o.dataset.v); close(); return; }
+                if (o) { try { sfx('sel'); fxBuzz(12); } catch (er) {} onPick(o.dataset.v); close(); return; }
                 if (e.target.closest('.pc-pk-x') || e.target.classList.contains('pc-pk-bg')) close();
             });
             document.addEventListener('keydown', esc);
             document.body.appendChild(w);
+            try { sfx('open'); } catch (er) {}
             try { w.querySelector('.pc-pk-o.on')?.scrollIntoView({ block: 'center' }); } catch (e) {}
         }
         // Turns every "Random" choice into a real one for this test (all = shuffle everything)
@@ -5964,7 +5999,7 @@ Then a markdown table (Criterion | Band | Comment), "Strengths" (2 bullets), "Ma
             const sheet = pc.mode === 'sheet', rows = pcRows(), T = PC_TYPES[pc.type] || PC_TYPES.mcq, S = pc.sheet;
             rows.forEach(r => { if (!r.list.includes(pc[r.key])) pc[r.key] = 'Random'; });
             const rowHTML = (r) => `<button type="button" class="pc-row" data-key="${r.key}"><i class="fa-solid ${r.icon}"></i><span><small>${r.title}</small><b>${escapeHTML(pc[r.key])}</b></span><i class="fa-solid fa-chevron-right pc-rc"></i></button>`;
-            const stepper = (k, label, hint) => `<div class="pc-step"><span><b>${label}</b><small>${hint}</small></span><div class="pc-stepper"><button type="button" data-k="${k}" data-d="-1" aria-label="Fewer: ${label}">−</button><output>${S[k]}</output><button type="button" data-k="${k}" data-d="1" aria-label="More: ${label}">+</button></div></div>`;
+            const stepper = (k, label, hint) => `<div class="pc-step"><span><b>${label}</b><small>${hint}</small></span><div class="pc-stepper" data-nosfx><button type="button" data-k="${k}" data-d="-1" aria-label="Fewer: ${label}">−</button><output>${S[k]}</output><button type="button" data-k="${k}" data-d="1" aria-label="More: ${label}">+</button></div></div>`;
             const quick = `<button type="button" class="pc-quick" id="pc-quick"><span class="pc-qi"><i class="fa-solid fa-bolt"></i></span><span class="pc-qt"><b>Quick Start: Standard Bac II Exam</b><small>Grade 12 style · 31 questions · 50 marks · about 60 min</small></span><i class="fa-solid fa-chevron-right pc-qc"></i></button>`;
             const body = sheet
                 ? `<div class="sx-label">Exam preset</div><div class="qz-chips" id="pc-pre"></div><div class="pc-sum" id="pc-sum">${pcSum()}</div>
@@ -5989,6 +6024,7 @@ Then a markdown table (Criterion | Band | Comment), "Strengths" (2 bullets), "Ma
                     const k = b.dataset.k, d = Number(b.dataset.d), r = PC_SHEET_ROWS.find(x => x[0] === k); let v = S[k];
                     if (k === 'write') v = d > 0 ? 1 : 0; else if (d > 0) v = v === 0 ? r[3] : Math.min(r[4], v + 1); else v = v <= r[3] ? 0 : v - 1;
                     S[k] = v;   // update in place: no redraw of the whole page
+                    try { sfx('tick'); fxBuzz(8); } catch (er) {}
                     b.closest('.pc-stepper').querySelector('output').textContent = v;
                     qzEl('pc-sum').innerHTML = pcSum(); pcUpdGo();
                 }));
@@ -6335,7 +6371,7 @@ Then a markdown table (Criterion | Band | Comment), "Strengths" (2 bullets), "Ma
                 <button type="button" class="sx-btn sx-btn-main" id="pc-check">Check my answers</button>`;
             stage.querySelectorAll('.pc-q').forEach((q, i) => q.style.setProperty('--i', Math.min(i, 10)));
             qzEl('pc-setup').classList.add('hide'); stage.classList.remove('hide');
-            try { sfx('pop'); } catch (e) {}
+            try { sfx('start'); fxBuzz([15, 40, 25]); } catch (e) {}
             try { stage.scrollIntoView({ block: 'start' }); window.scrollTo(0, 0); } catch (e) {}
             try { document.querySelector('main')?.scrollTo?.(0, 0); } catch (e) {}
         }
@@ -6372,6 +6408,10 @@ Then a markdown table (Criterion | Band | Comment), "Strengths" (2 bullets), "Ma
             if (c) c.textContent = `Answered ${n} / ${t}`;
             if (f) f.style.width = Math.round(n / t * 100) + '%';
             pcWords(); pcNavUpdate();
+            const T = pc.test, half = Math.ceil(t / 2);
+            if (n >= half && !T.m50 && t > 3) { T.m50 = true; try { sfx('coin'); const r = c.getBoundingClientRect(); fxSparks(r.left + 40, r.top + 10, 12, '#fb923c'); } catch (e) {} }
+            if (n === t && !T.m100) { T.m100 = true; try { sfx('streak'); fxBuzz([20, 30, 20]); const r = qzEl('pc-bar').getBoundingClientRect(); fxSparks(r.left + r.width / 2, r.top + 10, 18); qzEl('pc-bar').classList.add('full'); } catch (e) {} }
+            if (n < t) { T.m100 = false; qzEl('pc-bar')?.classList.remove('full'); }
         }
         function pcAnswerText(it, sec) {
             if (it.k === 'mcq') return `${'abcd'[it.ans]}. ${it.options[it.ans]}`;
@@ -6404,7 +6444,7 @@ Then a markdown table (Criterion | Band | Comment), "Strengths" (2 bullets), "Ma
                 if (sec.kind === 'gapbox') { const g = stage.querySelector(`[data-gi="${sec.items[0].gi}"]`)?.closest('.pc-sec')?.querySelector('.pc-gapfb'); if (g) g.innerHTML = `<b>Review: every gap</b>${gapLines.join('')}`; }
             });
             const pct = Math.round(got / t.total * 100), secs = Math.round((Date.now() - pc.t0) / 1000);
-            try { sfxScore(pct); if (pct === 100) setTimeout(() => confetti(170), 450); } catch (e) {}
+            try { sfxScore(pct); if (pct === 100) { setTimeout(() => confetti(170), 450); setTimeout(() => sfx('coin'), 1100); } fxBuzz(pct >= 60 ? [30, 50, 30] : [80]); } catch (e) {}
             try { studyMark('practice'); } catch (e) {}
             if (!t.logged) {
                 t.logged = true;
@@ -6443,6 +6483,7 @@ Then a markdown table (Criterion | Band | Comment), "Strengths" (2 bullets), "Ma
             if (o) {
                 if (!pc.test || pc.test.checked) return;
                 o.closest('.pc-q').querySelectorAll('.pc-opt').forEach(x => { const on = x === o; x.classList.toggle('sel', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+                try { sfx('sel'); fxBuzz(10); } catch (er) {}
                 pcCount(); return;
             }
             const go = e.target.closest('[data-go]');
@@ -6463,7 +6504,7 @@ Then a markdown table (Criterion | Band | Comment), "Strengths" (2 bullets), "Ma
             }
         });
         qzEl('pc-stage')?.addEventListener('input', (e) => { if (e.target.id === 'pc-essay') { const w = e.target.value.trim().split(/\s+/).filter(Boolean).length; const c = qzEl('pc-wc'); if (c) c.textContent = w + ' word' + (w === 1 ? '' : 's'); pcNavUpdate(); return; } pcCount(); });
-        qzEl('pc-stage')?.addEventListener('change', pcCount);
+        qzEl('pc-stage')?.addEventListener('change', (e) => { if (e.target.classList && e.target.classList.contains('pc-sel')) { try { sfx('flip'); } catch (er) {} } pcCount(); });
         document.querySelectorAll('[data-target="practice"]').forEach(b => b.addEventListener('click', pcOpen));
 
         // ===== Mistake Notebook: every Reading / Listening question you got wrong, with retry practice =====
